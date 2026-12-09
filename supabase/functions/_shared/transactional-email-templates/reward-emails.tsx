@@ -2,6 +2,7 @@
 import * as React from 'npm:react@18.3.1'
 import { Body, Container, Head, Heading, Html, Preview, Text } from 'npm:@react-email/components@0.0.22'
 import type { TemplateEntry } from './registry.ts'
+import { SupportButton } from './support-button.tsx'
 
 // Armour Kit earned. FIXED copy; only a first name and a delivery point are injected, both cleaned and length-limited.
 interface Props { childName?: string; deliveryPoint?: string | null }
@@ -57,7 +58,7 @@ export const rewardUnlocked = {
 } satisfies TemplateEntry
 
 // Armour Kit shipped. FIXED copy; child names, courier, waybill and an https tracking link are cleaned and length-limited.
-interface ShippedProps { childNames?: string[]; courier?: string; waybill?: string; trackingUrl?: string | null }
+interface ShippedProps { childNames?: string[]; courier?: string; waybill?: string; trackingUrl?: string | null; supportEmail?: string }
 
 const safeUrl = (v?: string | null) => {
   if (!v || typeof v !== 'string' || v.length > 500) return ''
@@ -81,7 +82,7 @@ const RewardShipped = (p: ShippedProps) => {
           {courier ? (<><Text style={label}>Courier</Text><Text style={row}>{courier}</Text></>) : null}
           {waybill ? (<><Text style={label}>Tracking number</Text><Text style={row}>{waybill}</Text></>) : null}
           {url ? (<><Text style={label}>Track the parcel</Text><Text style={row}><a href={url} style={link}>{url}</a></Text></>) : null}
-          <Text style={text}>If anything looks wrong with the delivery, reply to this email and we will help.</Text>
+          <SupportButton supportEmail={p.supportEmail} subject={waybill ? `Armour Kit delivery question, tracking number ${waybill}` : 'Armour Kit delivery question'} />
           <Text style={footer}>You are receiving this because you bought an Armour Kit on Kiki Warrior.</Text>
         </Container>
       </Body>

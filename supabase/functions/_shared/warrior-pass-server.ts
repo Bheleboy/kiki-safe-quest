@@ -1,6 +1,6 @@
 // Server-only Warrior Pass helpers (Deno edge runtime).
 import { admin, background, logEvent, sendSecurityEmail, SITE_URL, SUPABASE_URL } from './security.ts'
-import { pickWebhookSecret, webhookSecretKeyName, yocoKeyMode, type YocoMode } from './warrior-pass.ts'
+import { pickWebhookSecret, supportEmailOrFallback, webhookSecretKeyName, yocoKeyMode, type YocoMode } from './warrior-pass.ts'
 
 // ---------- Parent PIN (same hashing and lockout rules as the parent-pin function) ----------
 const MAX_FAILS = 5
@@ -135,7 +135,7 @@ export async function sendAppEmailNow(opts: { to: string; template: string; idem
     const res = await fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, apikey: key, 'x-internal-key': key },
-      body: JSON.stringify({ templateName: opts.template, recipientEmail: opts.to, idempotencyKey: opts.idempotencyKey, templateData: opts.data, ...(replyTo ? { replyTo } : {}) }),
+      body: JSON.stringify({ templateName: opts.template, recipientEmail: opts.to, idempotencyKey: opts.idempotencyKey, templateData: { ...opts.data, supportEmail: supportEmailOrFallback(replyTo) }, ...(replyTo ? { replyTo } : {}) }),
     })
     const text = await res.text()
     if (!res.ok) throw new Error(`HTTP ${res.status} ${text.slice(0, 300)}`)

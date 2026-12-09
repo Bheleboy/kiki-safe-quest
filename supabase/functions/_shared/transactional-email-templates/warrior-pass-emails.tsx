@@ -2,6 +2,7 @@
 import * as React from 'npm:react@18.3.1'
 import { Body, Container, Head, Heading, Html, Link, Preview, Text } from 'npm:@react-email/components@0.0.22'
 import type { TemplateEntry } from './registry.ts'
+import { SupportButton } from './support-button.tsx'
 
 // Receipt with FIXED copy. Only validated, length-limited values are injected.
 interface Item { label?: string; amount?: string }
@@ -71,7 +72,7 @@ export const warriorPassReceipt = {
 } satisfies TemplateEntry
 
 // Refund confirmation. FIXED copy; only a validated order number and amount are injected.
-interface RefundProps { orderNumber?: string; amount?: string; kind?: string }
+interface RefundProps { orderNumber?: string; amount?: string; kind?: string; supportEmail?: string }
 
 const Refunded = (p: RefundProps) => (
   <Html lang="en" dir="ltr">
@@ -88,7 +89,7 @@ const Refunded = (p: RefundProps) => (
         ) : p.kind === 'book' ? (
           <Text style={text}>The book on this order is no longer in your Family library.</Text>
         ) : null}
-        <Text style={text}>If you did not expect this refund, reply to this email and we will help.</Text>
+        <SupportButton supportEmail={p.supportEmail} subject={`Refund question, order ${safeOrder(p.orderNumber)}`} />
         <Text style={footer}>This is a refund confirmation from Kiki Warrior. Keep it for your records.</Text>
       </Container>
     </Body>

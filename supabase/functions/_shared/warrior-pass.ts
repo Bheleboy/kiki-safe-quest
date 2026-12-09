@@ -439,3 +439,18 @@ export function yocoRefundAccepted(httpOk: boolean, status: unknown): boolean {
 export function yocoStatusLabel(status: unknown): string | null {
   return typeof status === 'string' && status ? status.slice(0, 40) : null
 }
+
+// ---------- Support contact in emails ----------
+/** The staffed inbox. Used whenever app_settings.support_email is empty or not a valid address. */
+export const FALLBACK_SUPPORT_EMAIL = 'info@kikiwarrior.com'
+const SUPPORT_EMAIL_RE = /^[^\s@<>()",;:?&#%]+@[^\s@<>()",;:?&#%]+\.[A-Za-z]{2,}$/
+
+/** A valid support address, or the fallback, so a "Send us a message" button is never broken. */
+export function supportEmailOrFallback(value: unknown): string {
+  return typeof value === 'string' && value.length <= 254 && SUPPORT_EMAIL_RE.test(value.trim()) ? value.trim() : FALLBACK_SUPPORT_EMAIL
+}
+
+/** mailto link to the support inbox with a URL-encoded subject. */
+export function supportMailto(email: unknown, subject: string): string {
+  return `mailto:${supportEmailOrFallback(email)}?subject=${encodeURIComponent(subject.slice(0, 120))}`
+}

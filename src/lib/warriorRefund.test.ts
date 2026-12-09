@@ -23,3 +23,20 @@ describe("yocoRefundAccepted", () => {
     expect(yocoRefundAccepted(false, undefined)).toBe(false);
   });
 });
+
+// Rule: emails come from a no-reply address, so the "Send us a message" button must always
+// open a message to the support inbox, falling back to info@kikiwarrior.com when none is set.
+describe("support button link in emails", () => {
+  it("uses the support address from settings with a URL-encoded subject that includes the order number", async () => {
+    const { supportMailto } = await import("../../supabase/functions/_shared/warrior-pass");
+    expect(supportMailto("help@kikiwarrior.com", "Refund question, order KW-DBCBBF11"))
+      .toBe("mailto:help@kikiwarrior.com?subject=Refund%20question%2C%20order%20KW-DBCBBF11");
+  });
+
+  it("falls back to info@kikiwarrior.com when the setting is empty or not an email address", async () => {
+    const { supportMailto } = await import("../../supabase/functions/_shared/warrior-pass");
+    for (const bad of [null, undefined, "", "not-an-email", "a@b.com?bcc=x@y.com"]) {
+      expect(supportMailto(bad, "Hi")).toBe("mailto:info@kikiwarrior.com?subject=Hi");
+    }
+  });
+});
