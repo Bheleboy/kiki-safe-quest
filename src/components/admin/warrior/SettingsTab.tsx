@@ -49,8 +49,8 @@ const FIELD_LABEL: Record<string, string> = {
   "prices.launch_family_pass_cents": "The Founding Family price must be more than R0.",
   "prices.kit_cents": "The Armour Kit price must be more than R0.",
   "prices.extra_kit_cents": "The Armour Kit price must be more than R0.",
-  "prices.delivery_locker_cents": "The locker delivery fee must be more than R0, or left empty.",
-  "prices.delivery_door_cents": "The door delivery fee must be more than R0, or left empty.",
+  "prices.delivery_locker_cents": "The locker delivery fee must be R0 or more (0 means free delivery), or left empty.",
+  "prices.delivery_door_cents": "The door delivery fee must be R0 or more (0 means free delivery), or left empty.",
   "prices.org_tiers": "Organisation tiers must start at 1 learner, follow on without gaps, and only the last one may have no maximum.",
   kits_in_stock: "Armour Kits in stock must be a whole number, 0 or more.",
   pendant_sets_in_stock: "Pendant sets in stock must be a whole number, 0 or more.",
@@ -217,11 +217,11 @@ export default function SettingsTab() {
             <input className={field} inputMode="numeric" value={price.limit} onChange={(e) => setPrice({ ...price, limit: e.target.value.replace(/[^\d]/g, "") })} />
           </label>
           <PriceField label="Armour Kit, per child (R)" value={price.kit} onChange={(v) => setPrice({ ...price, kit: v })} />
-          <PriceField label="Locker delivery per parcel (R), placeholder, confirm" value={price.locker} onChange={(v) => setPrice({ ...price, locker: v })} />
-          <PriceField label="Door delivery per parcel (R), placeholder, confirm" value={price.door} onChange={(v) => setPrice({ ...price, door: v })} />
+          <PriceField label="Locker delivery per parcel (R), 0 means free" value={price.locker} onChange={(v) => setPrice({ ...price, locker: v })} />
+          <PriceField label="Door delivery per parcel (R), 0 means free" value={price.door} onChange={(v) => setPrice({ ...price, door: v })} />
           <PriceField label="Book price (R), empty means coming soon" value={price.book} onChange={(v) => setPrice({ ...price, book: v })} />
         </div>
-        <p className="font-body text-xs text-charcoal/60 mt-3">The Warrior Pass covers lessons only. Armour Kits are bought per child, plus one delivery fee per order. Delivery fees are placeholders until Courier Guy live rates are added.</p>
+        <p className="font-body text-xs text-charcoal/60 mt-3">The Warrior Pass covers lessons only. Armour Kits are bought per child, plus one delivery fee per order. Enter 0 for free delivery. Leave a delivery fee empty to switch that delivery option off.</p>
 
         <h4 className="font-display uppercase text-xs tracking-widest text-charcoal/60 mt-6 mb-2">Organisation price per learner (kit included, delivery extra)</h4>
         <div className="space-y-2">

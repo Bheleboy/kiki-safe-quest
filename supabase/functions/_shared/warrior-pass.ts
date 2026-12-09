@@ -19,7 +19,7 @@ export interface Prices {
   extra_kit_cents: number
   /** Family library book price. Null until app_settings.prices.book_cents is set. */
   book_cents: number | null
-  /** Flat delivery fee per parcel. Null means kit delivery is not available yet. */
+  /** Flat delivery fee per parcel. 0 means free delivery. Null means kit delivery is not available yet. */
   delivery_locker_cents: number | null
   delivery_door_cents: number | null
   org_tiers: OrgTier[]
@@ -27,6 +27,8 @@ export interface Prices {
 }
 
 const isCents = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0
+/** A fee may be 0 (free). */
+const isFee = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
 
 /** Parses org tiers. Returns an empty list when the value is missing or malformed. */
@@ -60,8 +62,8 @@ export function parsePrices(value: unknown): Prices | null {
     kit_cents: kit,
     extra_kit_cents: kit,
     book_cents: isCents(v.book_cents) ? v.book_cents : null,
-    delivery_locker_cents: isCents(v.delivery_locker_cents) ? v.delivery_locker_cents : null,
-    delivery_door_cents: isCents(v.delivery_door_cents) ? v.delivery_door_cents : null,
+    delivery_locker_cents: isFee(v.delivery_locker_cents) ? v.delivery_locker_cents : null,
+    delivery_door_cents: isFee(v.delivery_door_cents) ? v.delivery_door_cents : null,
     org_tiers: parseOrgTiers(v.org_tiers),
     currency: 'ZAR',
   }
@@ -103,7 +105,7 @@ export function orgPricePerLearner(tiers: OrgTier[], learners: number): number |
   return tier ? tier.cents : null
 }
 
-/** Flat delivery fee for one parcel, or null when that method has no price yet. */
+/** Flat delivery fee for one parcel (0 means free), or null when that method has no price yet. */
 export function deliveryFee(prices: Prices, method: DeliveryMethod): number | null {
   return method === 'locker' ? prices.delivery_locker_cents : prices.delivery_door_cents
 }
@@ -237,6 +239,7 @@ export function computeCheckout(input: CheckoutInput, ctx: CheckoutContext): Che
     if (fee === null) return { ok: false, error: 'delivery_unavailable' }
     deliveryMethod = input.deliveryMethod
     deliveryCents = fee
+    // A free delivery line (0) is kept so the order and receipt record the method and say "Free delivery".
     lines.push({ type: 'delivery', child_id: null, amount_cents: fee, method: deliveryMethod })
   }
 
@@ -264,6 +267,19 @@ export function sameOrderContents(
   return a.kind === b.kind && a.amount_cents === b.amount_cents &&
     (a.included_kit_child_id ?? null) === (b.included_kit_child_id ?? null) &&
     ax.length === bx.length && ax.every((v, i) => v === bx[i])
+}
+
+export const FREE_DELIVERY_LABEL = 'Free delivery'
+
+/** Lines the payment provider is asked to charge: never a zero-amount item such as free delivery. */
+export function chargeableLines<T extends { amount_cents: number }>(lines: T[]): T[] {
+  return lines.filter((l) => Number.isInteger(l.amount_cents) && l.amount_cents > 0)
+}
+
+/** Amount text for a receipt line: "Free delivery" for a delivery line that costs nothing, never "R0.00". */
+export function lineAmountLabel(line: { type: string; amount_cents: number }): string {
+  if (line.type === 'delivery' && line.amount_cents === 0) return FREE_DELIVERY_LABEL
+  return `R${(line.amount_cents / 100).toFixed(2)}`
 }
 
 /** Receipt and checkout label for one price line. */

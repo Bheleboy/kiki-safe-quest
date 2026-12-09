@@ -5,6 +5,19 @@ export function formatRand(cents: number): string {
   return `R${Number.isInteger(r) ? r : r.toFixed(2)}`;
 }
 
+/** Shown instead of a R0 delivery fee. */
+export const FREE_DELIVERY = "Free delivery";
+
+/** A delivery fee for display: "Free delivery" when it costs nothing, never "R0". */
+export function formatDeliveryFee(cents: number): string {
+  return cents === 0 ? FREE_DELIVERY : formatRand(cents);
+}
+
+/** True when both delivery options are set and cost nothing. */
+export function deliveryIsFree(p: { delivery_locker_cents?: number | null; delivery_door_cents?: number | null } | null | undefined): boolean {
+  return p?.delivery_locker_cents === 0 && p?.delivery_door_cents === 0;
+}
+
 const RETURN_KEY = "kw_pass_return";
 
 /** Remembers where to send the parent after checkout (only in-app course or parent pages). */

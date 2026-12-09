@@ -85,6 +85,11 @@ describe("settings validation", () => {
     expect(validateSettings({ ...s, prices: { ...s.prices, kit_cents: 0 } })).toMatchObject({ ok: false, field: "prices.kit_cents" });
     expect(validateSettings({ ...s, prices: { ...s.prices, delivery_locker_cents: -5 } })).toMatchObject({ ok: false, field: "prices.delivery_locker_cents" });
     expect(validateSettings({ ...s, prices: { ...s.prices, book_cents: -1 } })).toMatchObject({ ok: false, field: "prices.book_cents" });
+    expect(validateSettings({ ...s, prices: { ...s.prices, book_cents: 0 } })).toMatchObject({ ok: false, field: "prices.book_cents" });
+    // Delivery may be free: 0 is kept as 0, never turned into "not available".
+    const free = validateSettings({ ...s, prices: { ...s.prices, delivery_locker_cents: 0, delivery_door_cents: 0 } });
+    expect(free.ok && free.value.prices.delivery_locker_cents).toBe(0);
+    expect(free.ok && free.value.prices.delivery_door_cents).toBe(0);
     const withBook = validateSettings({ ...s, prices: { ...s.prices, book_cents: 14900 } });
     expect(withBook.ok && withBook.value.prices.book_cents).toBe(14900);
   });

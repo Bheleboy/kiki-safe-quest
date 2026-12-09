@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DeliveryFields, deliveryFromProfile, deliveryLooksComplete, EMPTY_DELIVERY, labelCls, type DeliveryValues } from "./DeliveryFields";
 import { callFn, useAuth } from "@/hooks/useAuth";
-import { checkoutErrorMessage, formatRand, KIT_PARENT_COPY, KITS_SOLD_OUT, savePassReturnPath } from "@/lib/warriorPass";
+import { checkoutErrorMessage, deliveryIsFree, formatDeliveryFee, formatRand, KIT_PARENT_COPY, KITS_SOLD_OUT, savePassReturnPath } from "@/lib/warriorPass";
 
 interface QuoteChild { id: string; first_name: string; has_kit: boolean }
 interface Quote {
@@ -23,7 +23,7 @@ interface Quote {
 /**
  * Parent-only unlock card. Renders nothing (and fetches nothing) without a PIN the
  * parent just entered; that same PIN is sent to checkout so the parent is asked once.
- * The pass covers lessons only; Armour Kits are optional, per child, plus one delivery fee.
+ * The pass covers lessons only; Armour Kits are optional, per child, plus one delivery fee (shown as "Free delivery" when it is 0).
  * Prices come from the server quote; the server recomputes them at checkout.
  */
 export function WarriorPassUnlockCard({ pin, onPinExpired, returnPath }: {
@@ -155,7 +155,7 @@ export function WarriorPassUnlockCard({ pin, onPinExpired, returnPath }: {
       {quote.children.length > 0 && (
         <fieldset className="space-y-2">
           <legend className={labelCls}>{buyingPass ? "Add Armour Kits (optional)" : "Armour Kits"}, {formatRand(kitCents)} per child</legend>
-          <p className="font-body text-sm text-charcoal/70">{KIT_PARENT_COPY} Delivery is added once per order.</p>
+          <p className="font-body text-sm text-charcoal/70">{KIT_PARENT_COPY} {deliveryIsFree(quote.price) ? "Delivery is free." : "Delivery is added once per order."}</p>
           {soldOut ? (
             <p className="font-body text-sm text-charcoal/80 rounded-xl bg-muted px-4 py-3">{KITS_SOLD_OUT}</p>
           ) : eligible.length === 0 ? (
@@ -188,7 +188,7 @@ export function WarriorPassUnlockCard({ pin, onPinExpired, returnPath }: {
             <p className="font-display text-sm font-bold text-charcoal uppercase tracking-wide">Order summary</p>
             {lines.map((l) => (
               <div key={l.key} className="flex justify-between gap-3 font-body text-sm text-charcoal/80">
-                <span>{l.label}</span><span className="shrink-0">{l.cents === null ? "-" : formatRand(l.cents)}</span>
+                <span>{l.label}</span><span className="shrink-0">{l.cents === null ? "-" : l.key === "delivery" ? formatDeliveryFee(l.cents) : formatRand(l.cents)}</span>
               </div>
             ))}
             <div className="flex justify-between gap-3 border-t border-primary/15 pt-2 font-display font-bold text-charcoal">

@@ -2,7 +2,7 @@
 // valid Standard Webhooks signature made with YOCO_WEBHOOK_SECRET.
 // Idempotent through webhook_events. Fulfilment runs in one database transaction.
 import { admin, json, logEvent } from '../_shared/security.ts'
-import { lineLabel, verifyWebhookSignature } from '../_shared/warrior-pass.ts'
+import { lineAmountLabel, lineLabel, verifyWebhookSignature } from '../_shared/warrior-pass.ts'
 import { receiptBusinessName, sendAppEmail, yocoPaymentsConfig } from '../_shared/warrior-pass-server.ts'
 import { applyOrderRefund } from '../_shared/warrior-refund.ts'
 
@@ -41,7 +41,7 @@ async function sendReceipt(order: any) {
     const label = l.type === 'family_pass' && who
       ? `${lineLabel(l, null, order.metadata?.launch_price === true)}, Armour Kit for ${who}`
       : lineLabel(l, who, order.metadata?.launch_price === true)
-    return { label, amount: rand(l.amount_cents) }
+    return { label, amount: lineAmountLabel(l) }
   })
   const hasKits = lines.some((l) => l.type === 'extra_kit' || (l.type === 'family_pass' && l.child_id))
   sendAppEmail({

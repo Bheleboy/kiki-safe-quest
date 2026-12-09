@@ -7,7 +7,7 @@ import { readAuthReturn } from "@/lib/authReturn";
 const state = vi.hoisted(() => {
   const user = { id: "u1" };
   const s = {
-    signedIn: true, isAdmin: false, paywallActive: false, isPreview: false, bookCents: 9700 as number | null, owned: false, publicPaywall: false,
+    signedIn: true, isAdmin: false, paywallActive: false, isPreview: false, bookCents: 12500 as number | null, owned: false, publicPaywall: false,
     authValue: { user, session: { access_token: "t" }, profile: { is_admin: false } } as Record<string, unknown>,
   };
   return s;
@@ -43,7 +43,7 @@ async function render() {
 }
 
 beforeEach(() => {
-  Object.assign(state, { paywallActive: false, isPreview: false, bookCents: 9700, owned: false, publicPaywall: false });
+  Object.assign(state, { paywallActive: false, isPreview: false, bookCents: 12500, owned: false, publicPaywall: false });
   localStorage.clear();
   state.authValue = { user: { id: "u1" }, session: { access_token: "t" }, profile: { is_admin: false } };
 });
@@ -66,19 +66,19 @@ describe("book page direct PDF option", () => {
     state.publicPaywall = true;
     const c = await render();
     expect(c.textContent).toContain("Get the printable PDF from Kiki Warrior");
-    expect(c.textContent).toContain("R97");
+    expect(c.textContent).toContain("R125");
     const btn = Array.from(c.querySelectorAll("button")).find((b) => b.textContent?.includes("Buy and download"))!;
     act(() => { btn.click(); });
     expect(readAuthReturn()).toBe("/parent#family-library-buy");
     expect(c.querySelector("[data-path]")?.getAttribute("data-path")).toBe("/auth");
   });
 
-  it("shows the R97 option and Buy and download for an admin in preview", async () => {
+  it("shows the R125 option and Buy and download for an admin in preview", async () => {
     state.isPreview = true;
     state.authValue = { ...state.authValue, profile: { is_admin: true } };
     const c = await render();
     expect(c.textContent).toContain("Get the printable PDF from Kiki Warrior");
-    expect(c.textContent).toContain("R97");
+    expect(c.textContent).toContain("R125");
     expect(c.textContent).toContain("Buy and download");
   });
 
@@ -101,6 +101,6 @@ describe("book page direct PDF option", () => {
     const c = await render();
     expect(c.textContent).toContain("Download your copy");
     expect(c.textContent).not.toContain("Buy and download");
-    expect(c.textContent).not.toContain("R97");
+    expect(c.textContent).not.toContain("R125");
   });
 });

@@ -2,7 +2,7 @@
 // action "checkout" verifies the parent PIN, creates or reuses a pending order
 // and opens a Yoco hosted checkout. Prices are only ever computed here.
 import { admin, clientIp, cors, getClaimsFrom, hitLimit, isRegisteredSession, json, logEvent, userAgent } from '../_shared/security.ts'
-import { computeCheckout, hasKitStock, lineLabel, parseDelivery, parsePrices, parseStock, quotePrices, sameOrderContents, type CheckoutKind } from '../_shared/warrior-pass.ts'
+import { chargeableLines, computeCheckout, hasKitStock, lineLabel, parseDelivery, parsePrices, parseStock, quotePrices, sameOrderContents, type CheckoutKind } from '../_shared/warrior-pass.ts'
 import { allowedReturnOrigin, isAdminUser, verifyParentPin, yocoPaymentsConfig } from '../_shared/warrior-pass-server.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -170,7 +170,8 @@ Deno.serve(async (req) => {
         failureUrl: back('failed'),
         metadata: { order_id: orderId, user_id: userId },
         externalId: orderId,
-        lineItems: lines.map((l: any) => ({
+        // Free delivery (0) is never sent as a line item; the total is unchanged.
+        lineItems: chargeableLines<any>(lines).map((l: any) => ({
           displayName: lineLabel(l, l.child_id ? names.get(l.child_id) : null, l.type === 'family_pass' && metadata.launch_price === true),
           quantity: 1,
           pricingDetails: { price: l.amount_cents },

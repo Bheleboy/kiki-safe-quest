@@ -46,7 +46,7 @@ import { PURCHASE_IDLE_MS } from "./usePurchaseLock";
 
 const QUOTE = {
   payments_configured: true, has_pass: false, has_book: false,
-  price: { family_pass_cents: 14900, launch: true, kit_cents: 9900, extra_kit_cents: 9900, delivery_locker_cents: 6500, delivery_door_cents: 11000, book_cents: 9700, currency: "ZAR" },
+  price: { family_pass_cents: 14900, launch: true, kit_cents: 9900, extra_kit_cents: 9900, delivery_locker_cents: 6500, delivery_door_cents: 11000, book_cents: 12500, currency: "ZAR" },
   kits_sold_out: false, kit_stock: 50,
   children: [{ id: "c1", first_name: "Ayo", has_kit: false }],
   delivery: null,
@@ -176,7 +176,7 @@ describe("parent dashboard cards before the PIN", () => {
     await flush(); await flush();
     const c = m.container;
     expect(button(c, "Buy for")).toBeFalsy();
-    expect(c.textContent).not.toContain("R97");
+    expect(c.textContent).not.toContain("R125");
     click(button(c, "Unlock as a parent"));
     act(() => pinPrompt.enter("1234"));
     await flush();

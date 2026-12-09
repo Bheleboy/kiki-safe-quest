@@ -9,7 +9,8 @@ interface Item { label?: string; amount?: string }
 interface Props { orderNumber?: string; items?: Item[]; amount?: string; date?: string; kind?: string; hasKits?: boolean; businessName?: string }
 
 const safeOrder = (v?: string) => (v && /^KW-[A-Z0-9]{4,12}$/.test(v) ? v : 'KW-ORDER')
-const safeAmount = (v?: string) => (v && /^R\d{1,6}\.\d{2}$/.test(v) ? v : '')
+// A price, or the fixed words "Free delivery" for a delivery line that costs nothing.
+const safeAmount = (v?: string) => (v && (/^R\d{1,6}\.\d{2}$/.test(v) || v === 'Free delivery') ? v : '')
 const safeText = (v?: string, max = 120) => (v ? String(v).replace(/[<>]/g, '').slice(0, max) : '')
 const safeBusiness = (v?: string) => {
   const t = safeText(v, 80).replace(/[{}]/g, '').trim()
@@ -64,9 +65,9 @@ export const warriorPassReceipt = {
     items: [
       { label: 'Family Warrior Pass (Founding Family price)', amount: 'R149.00' },
       { label: 'Armour Kit for Thandi', amount: 'R99.00' },
-      { label: 'Delivery to a Courier Guy locker', amount: 'R65.00' },
+      { label: 'Delivery to a Courier Guy locker', amount: 'Free delivery' },
     ],
-    amount: 'R313.00',
+    amount: 'R248.00',
     date: '14 November 2026',
   },
 } satisfies TemplateEntry

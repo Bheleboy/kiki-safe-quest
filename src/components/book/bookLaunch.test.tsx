@@ -12,7 +12,7 @@ const state = vi.hoisted(() => {
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => state.values[state.role],
   callFn: async (_n: string, body: { action?: string }) => body.action === "quote"
-    ? { ok: true, status: 200, data: { payments_configured: true, has_book: false, price: { book_cents: 9700 } } }
+    ? { ok: true, status: 200, data: { payments_configured: true, has_book: false, price: { book_cents: 12500 } } }
     : { ok: false, status: 400, data: { error: "test_stop" } },
 }));
 vi.mock("@/hooks/useCourseAccess", () => ({
@@ -20,7 +20,7 @@ vi.mock("@/hooks/useCourseAccess", () => ({
   notifyCourseAccessChanged: vi.fn(),
 }));
 vi.mock("@/hooks/usePublicSettings", () => ({
-  usePublicSettings: () => ({ settings: { maintenance_mode: false, paywall_enabled: state.publicPaywall, prices: { book_cents: 9700 }, receipt_business_name: null, support_email: null }, loaded: true }),
+  usePublicSettings: () => ({ settings: { maintenance_mode: false, paywall_enabled: state.publicPaywall, prices: { book_cents: 12500 }, receipt_business_name: null, support_email: null }, loaded: true }),
 }));
 vi.mock("@/components/security/ParentGate", () => ({ useParentPin: () => ({ guard: () => {}, dialog: null }) }));
 vi.mock("@/integrations/supabase/client", () => {
@@ -77,7 +77,7 @@ describe("book page with store links switched off", () => {
     expect(c.textContent).toContain("Premium Edition");
     expect(c.textContent).toContain("will be available here as a printable PDF very soon. One purchase covers every child in your family.");
     expect(c.textContent).not.toContain("Get the printable PDF from Kiki Warrior");
-    expect(c.textContent).not.toContain("R97");
+    expect(c.textContent).not.toContain("R125");
   });
 
   it("shows only the direct purchase for an admin in preview", async () => {
@@ -85,7 +85,7 @@ describe("book page with store links switched off", () => {
     const c = await render(<BookArmourOfGod />);
     expectNoStoreLinks(c);
     expect(c.textContent).toContain("Get the printable PDF from Kiki Warrior");
-    expect(c.textContent).toContain("R97");
+    expect(c.textContent).toContain("R125");
     expect(c.textContent).toContain("Buy and download");
     expect(c.textContent).not.toContain("Launching soon");
   });
@@ -134,15 +134,21 @@ describe("learner Ask a grown-up card", () => {
 });
 
 describe("pricing page book line", () => {
+  it("keeps the delivery fee wording while a fee is charged", async () => {
+    const c = await render(<PricingDelivery />);
+    expect(c.textContent).toContain("plus delivery");
+    expect(c.textContent).not.toContain("Delivery is free");
+  });
+
   it("adds (launching soon) while payments are off", async () => {
     const c = await render(<PricingDelivery />);
-    expect(c.textContent).toContain("Premium Edition PDF: R97 (launching soon)");
+    expect(c.textContent).toContain("Premium Edition PDF: R125 (launching soon)");
   });
 
   it("drops (launching soon) once payments are on", async () => {
     state.publicPaywall = true;
     const c = await render(<PricingDelivery />);
-    expect(c.textContent).toContain("Premium Edition PDF: R97");
+    expect(c.textContent).toContain("Premium Edition PDF: R125");
     expect(c.textContent).not.toContain("launching soon");
   });
 });

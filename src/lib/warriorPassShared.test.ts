@@ -21,7 +21,7 @@ const APPROVED = {
   launch_limit: 100,
   kit_cents: 9900,
   extra_kit_cents: 9900,
-  book_cents: 9700,
+  book_cents: 12500,
   org_tiers: [{ min: 1, max: 99, cents: 12900 }, { min: 100, max: 299, cents: 10900 }, { min: 300, max: null, cents: 8900 }],
   delivery_locker_cents: 6500,
   delivery_door_cents: 11000,
@@ -106,9 +106,10 @@ describe("Warrior Pass prices", () => {
     expect(computeCheckout({ kind: "family_pass", extraKitChildIds: [A, B], deliveryMethod: "door" }, ctx({ kitsInStock: 2 })).ok).toBe(true);
   });
 
-  it("sells the book for R97", () => {
+  it("sells the book for R125", () => {
     const r = computeCheckout({ kind: "book", extraKitChildIds: [] }, ctx());
-    expect(r.ok && r.amount_cents).toBe(9700);
+    expect(r.ok && r.amount_cents).toBe(12500);
+    expect(r.ok && r.lines).toEqual([{ type: "book", child_id: null, amount_cents: 12500 }]);
     expect(computeCheckout({ kind: "book", extraKitChildIds: [] }, ctx({ hasBook: true }))).toEqual({ ok: false, error: "already_has_book" });
     expect(computeCheckout({ kind: "book", extraKitChildIds: [] }, ctx({ prices: parsePrices({ ...APPROVED, book_cents: null }) })))
       .toEqual({ ok: false, error: "book_not_available" });
@@ -226,5 +227,65 @@ describe("Yoco webhook signature", () => {
 
   it("rejects missing headers", async () => {
     expect(await verifyWebhookSignature({ secret, id: null, timestamp: ts, signatureHeader: "v1,abc", body, nowSeconds: 1763000000 })).toBe(false);
+  });
+});
+
+// Go-live prices (Dec 2026): book R125 and free delivery (both fees 0).
+import { chargeableLines as _chargeable, lineAmountLabel as _amountLabel, parsePrices as _parse, computeCheckout as _checkout } from "../../supabase/functions/_shared/warrior-pass";
+import { deliveryIsFree, formatDeliveryFee } from "./warriorPass";
+
+describe("free delivery (fee 0) and the R125 book", () => {
+  const LIVE = {
+    family_pass_cents: 19900, launch_family_pass_cents: 14900, launch_limit: 100, kit_cents: 9900, extra_kit_cents: 9900,
+    book_cents: 12500, delivery_locker_cents: 0, delivery_door_cents: 0, currency: "ZAR",
+    org_tiers: [{ min: 1, max: 99, cents: 12900 }, { min: 100, max: 299, cents: 10900 }, { min: 300, max: null, cents: 8900 }],
+  };
+  const K1 = "11111111-1111-4111-8111-111111111111";
+  const K2 = "22222222-2222-4222-8222-222222222222";
+  const live = _parse(LIVE)!;
+  const base = { prices: live, paidFamilyPassCount: 0, hasActivePass: false, ownedChildIds: [K1, K2], childrenWithKits: [] as string[], kitsInStock: 50 };
+
+  it("reads a 0 delivery fee as free, not as delivery switched off", () => {
+    expect(live.delivery_locker_cents).toBe(0);
+    expect(live.delivery_door_cents).toBe(0);
+    expect(_parse({ ...LIVE, delivery_door_cents: null })!.delivery_door_cents).toBeNull();
+    expect(_parse({ ...LIVE, delivery_door_cents: -1 })!.delivery_door_cents).toBeNull();
+  });
+
+  it("charges R125 for the book", () => {
+    const r = _checkout({ kind: "book", extraKitChildIds: [] }, base);
+    expect(r.ok && r.amount_cents).toBe(12500);
+  });
+
+  it("charges the pass plus kits and nothing for delivery", () => {
+    const one = _checkout({ kind: "family_pass", extraKitChildIds: [K1], deliveryMethod: "door" }, base);
+    expect(one.ok && one.amount_cents).toBe(14900 + 9900);
+    expect(one.ok && one.delivery_cents).toBe(0);
+    expect(one.ok && one.delivery_method).toBe("door");
+    const two = _checkout({ kind: "extra_kit", extraKitChildIds: [K1, K2], deliveryMethod: "locker" }, { ...base, hasActivePass: true });
+    expect(two.ok && two.amount_cents).toBe(2 * 9900);
+    // Full price pass once the Founding Family places are gone.
+    const full = _checkout({ kind: "family_pass", extraKitChildIds: [K1], deliveryMethod: "locker" }, { ...base, paidFamilyPassCount: 100 });
+    expect(full.ok && full.amount_cents).toBe(19900 + 9900);
+  });
+
+  it("never sends a zero-amount item to the payment provider, and the items still add up to the total", () => {
+    const r = _checkout({ kind: "family_pass", extraKitChildIds: [K1], deliveryMethod: "door" }, base);
+    if (!r.ok) throw new Error("expected ok");
+    const sent = _chargeable(r.lines);
+    expect(sent.map((l) => l.type)).toEqual(["family_pass", "extra_kit"]);
+    expect(sent.every((l) => l.amount_cents > 0)).toBe(true);
+    expect(sent.reduce((s, l) => s + l.amount_cents, 0)).toBe(r.amount_cents);
+  });
+
+  it("says Free delivery instead of R0.00 on receipts and in the order summary", () => {
+    expect(_amountLabel({ type: "delivery", amount_cents: 0 })).toBe("Free delivery");
+    expect(_amountLabel({ type: "delivery", amount_cents: 6500 })).toBe("R65.00");
+    expect(_amountLabel({ type: "extra_kit", amount_cents: 9900 })).toBe("R99.00");
+    expect(formatDeliveryFee(0)).toBe("Free delivery");
+    expect(formatDeliveryFee(6500)).toBe("R65");
+    expect(deliveryIsFree(live)).toBe(true);
+    expect(deliveryIsFree({ delivery_locker_cents: 0, delivery_door_cents: 11000 })).toBe(false);
+    expect(deliveryIsFree({ delivery_locker_cents: 0, delivery_door_cents: null })).toBe(false);
   });
 });

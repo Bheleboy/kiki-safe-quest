@@ -218,6 +218,9 @@ export interface EditableSettings {
 const posInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0
 const countInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 1_000_000
 const optCents = (v: unknown) => v === null || v === undefined || posInt(v)
+/** Delivery fees may be 0 (free delivery) or empty (delivery not available yet). */
+const feeInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 1_000_000
+const optFee = (v: unknown) => v === null || v === undefined || feeInt(v)
 
 export const DEFAULT_BUSINESS_NAME = 'Boss Moves Media'
 const EMAIL_RE = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[A-Za-z]{2,}$/
@@ -265,8 +268,9 @@ export function validateSettings(input: any): { ok: true; value: EditableSetting
   for (const [k, v] of [['family_pass_cents', p.family_pass_cents], ['launch_family_pass_cents', p.launch_family_pass_cents], ['kit_cents', kit]] as const) {
     if (!posInt(v)) return { ok: false, error: 'invalid_price', field: `prices.${k}` }
   }
-  for (const k of ['book_cents', 'delivery_locker_cents', 'delivery_door_cents'] as const) {
-    if (!optCents(p[k])) return { ok: false, error: 'invalid_price', field: `prices.${k}` }
+  if (!optCents(p.book_cents)) return { ok: false, error: 'invalid_price', field: 'prices.book_cents' }
+  for (const k of ['delivery_locker_cents', 'delivery_door_cents'] as const) {
+    if (!optFee(p[k])) return { ok: false, error: 'invalid_price', field: `prices.${k}` }
   }
   if (typeof p.launch_limit !== 'number' || !Number.isInteger(p.launch_limit) || p.launch_limit < 0) {
     return { ok: false, error: 'invalid_launch_limit', field: 'prices.launch_limit' }
@@ -300,8 +304,8 @@ export function validateSettings(input: any): { ok: true; value: EditableSetting
       kit_cents: kit,
       extra_kit_cents: kit,
       book_cents: posInt(p.book_cents) ? p.book_cents : null,
-      delivery_locker_cents: posInt(p.delivery_locker_cents) ? p.delivery_locker_cents : null,
-      delivery_door_cents: posInt(p.delivery_door_cents) ? p.delivery_door_cents : null,
+      delivery_locker_cents: feeInt(p.delivery_locker_cents) ? p.delivery_locker_cents : null,
+      delivery_door_cents: feeInt(p.delivery_door_cents) ? p.delivery_door_cents : null,
       org_tiers: tiers.map((t) => ({ min: t.min, max: t.max, cents: t.cents })),
       currency: 'ZAR',
     },
