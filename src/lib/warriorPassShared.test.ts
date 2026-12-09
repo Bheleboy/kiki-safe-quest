@@ -106,12 +106,15 @@ describe("Warrior Pass prices", () => {
     expect(computeCheckout({ kind: "family_pass", extraKitChildIds: [A, B], deliveryMethod: "door" }, ctx({ kitsInStock: 2 })).ok).toBe(true);
   });
 
-  it("sells the book for R125", () => {
-    const r = computeCheckout({ kind: "book", extraKitChildIds: [] }, ctx());
-    expect(r.ok && r.amount_cents).toBe(12500);
-    expect(r.ok && r.lines).toEqual([{ type: "book", child_id: null, amount_cents: 12500 }]);
-    expect(computeCheckout({ kind: "book", extraKitChildIds: [] }, ctx({ hasBook: true }))).toEqual({ ok: false, error: "already_has_book" });
-    expect(computeCheckout({ kind: "book", extraKitChildIds: [] }, ctx({ prices: parsePrices({ ...APPROVED, book_cents: null }) })))
+  it("sells the printed book for R125 plus the delivery fee, and lets a family order it again", () => {
+    const r = computeCheckout({ kind: "book", extraKitChildIds: [], deliveryMethod: "locker" }, ctx());
+    expect(r.ok && r.amount_cents).toBe(12500 + 6500);
+    expect(r.ok && r.lines).toEqual([
+      { type: "book", child_id: null, amount_cents: 12500, format: "print" },
+      { type: "delivery", child_id: null, amount_cents: 6500, method: "locker" },
+    ]);
+    expect(computeCheckout({ kind: "book", extraKitChildIds: [], deliveryMethod: "door" }, ctx({ hasBook: true })).ok).toBe(true);
+    expect(computeCheckout({ kind: "book", extraKitChildIds: [], deliveryMethod: "door" }, ctx({ prices: parsePrices({ ...APPROVED, book_cents: null }) })))
       .toEqual({ ok: false, error: "book_not_available" });
   });
 
@@ -252,8 +255,8 @@ describe("free delivery (fee 0) and the R125 book", () => {
     expect(_parse({ ...LIVE, delivery_door_cents: -1 })!.delivery_door_cents).toBeNull();
   });
 
-  it("charges R125 for the book", () => {
-    const r = _checkout({ kind: "book", extraKitChildIds: [] }, base);
+  it("charges R125 for the printed book with free delivery", () => {
+    const r = _checkout({ kind: "book", extraKitChildIds: [], deliveryMethod: "door" }, base);
     expect(r.ok && r.amount_cents).toBe(12500);
   });
 

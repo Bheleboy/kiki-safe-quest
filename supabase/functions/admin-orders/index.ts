@@ -8,7 +8,7 @@ import { deliveryPointText } from '../_shared/warrior-rewards.ts'
 import {
   batchCsv, cleanTrackingUrl, generateUniqueCodes, orderReference, parseBatchInput, planPaywallChange,
   referenceRange, SHIPPABLE_STATUSES, validateSettings, DEFAULT_BUSINESS_NAME, type RewardRow,
-  orgBatchPrice, parseOrgBatchInput, planBatchStock, toCsv,
+  orgBatchPrice, parseOrgBatchInput, planBatchStock, toCsv, bookParcelRows,
 } from '../_shared/warrior-admin.ts'
 import { isLowStock, parseDelivery, parseOrgTiers, parseStock, webhookIdKeyName, webhookSecretKeyName, yocoKeyMode, yocoRefundAccepted, yocoStatusLabel } from '../_shared/warrior-pass.ts'
 import { yocoPaymentsConfig } from '../_shared/warrior-pass-server.ts'
@@ -30,7 +30,7 @@ const ORDER_STATUSES = ['pending', 'paid', 'failed', 'cancelled', 'refunded']
 const ORDER_KINDS = ['family_pass', 'extra_kit', 'book']
 const EDITABLE_KEYS = ['gate_lessons', 'always_free_lessons', 'prices', 'library_book_path', 'receipt_business_name', 'support_email'] as const
 // Stock is only written when the admin changed it, so a form loaded before a sale never puts sold kits back.
-const STOCK_KEYS = ['kits_in_stock', 'pendant_sets_in_stock'] as const
+const STOCK_KEYS = ['kits_in_stock', 'pendant_sets_in_stock', 'book_copies_in_stock'] as const
 const LIBRARY_BUCKET = 'family-library'
 const BOOK_MAX_BYTES = 50 * 1024 * 1024
 const BOOK_PATH = /^books\/kikis-armour-of-god-premium-edition-\d{14}\.pdf$/
@@ -180,12 +180,13 @@ Deno.serve(async (req) => {
         ? order.provider_checkout_id : null
       const eventFilter = [`payload->payload->metadata->>order_id.eq.${order.id}`]
       if (checkoutId) eventFilter.push(`payload->payload->metadata->>checkoutId.eq.${checkoutId}`)
-      const [{ data: profile }, { data: kids }, { data: ents }, { data: kits }, { data: events }] = await Promise.all([
+      const [{ data: profile }, { data: kids }, { data: ents }, { data: kits }, { data: events }, { data: bookParcel }] = await Promise.all([
         db.from('profiles').select('first_name, email').eq('id', order.user_id).maybeSingle(),
         db.from('children').select('id, first_name').eq('parent_id', order.user_id),
         db.from('entitlements').select('id, kind, source, granted_at, revoked_at').eq('order_id', order.id),
         db.from('armour_kits').select('id, child_id, status, included_in_pass').eq('order_id', order.id),
         db.from('webhook_events').select('id, type, received_at, payload').or(eventFilter.join(',')).order('received_at', { ascending: true }).limit(50),
+        db.from('book_shipments').select('id, status, courier, waybill, shipped_at, delivered_at').eq('order_id', order.id).maybeSingle(),
       ])
       const names = new Map((kids ?? []).map((k) => [k.id, k.first_name]))
       const { secretKey } = yocoConfig()
@@ -193,6 +194,7 @@ Deno.serve(async (req) => {
         order: { ...order, reference: orderReference(order.id) },
         parent: profile ?? null,
         entitlements: ents ?? [],
+        book_parcel: bookParcel ?? null,
         kits: (kits ?? []).map((k) => ({ ...k, child_name: names.get(k.child_id) ?? null })),
         events: (events ?? []).map((e) => ({
           id: e.id, type: e.type, received_at: e.received_at,
@@ -303,7 +305,61 @@ Deno.serve(async (req) => {
       })
       const groups = new Map<string, typeof rows>()
       for (const r of rows) groups.set(r.group_id, [...(groups.get(r.group_id) ?? []), r])
-      return json({ groups: Array.from(groups.entries()).map(([group_id, items]) => ({ group_id, items })), locked_count: lockedCount ?? 0 })
+
+      // Printed book parcels: one per paid book order, each its own line item.
+      const { data: bookShips, error: bErr } = await db.from('book_shipments').select('*').order('created_at', { ascending: false }).limit(2000)
+      if (bErr) return json({ error: 'Query failed' }, 500)
+      const bookList = bookShips ?? []
+      const [bookPeople, bookOrders] = await Promise.all([
+        profilesMap(bookList.map((b) => b.user_id)),
+        byIds('orders', 'id, status', 'id', bookList.map((b) => b.order_id)),
+      ])
+      const books = bookParcelRows(bookList, bookPeople, new Map(bookOrders.map((o) => [o.id, o.status])))
+      return json({ groups: Array.from(groups.entries()).map(([group_id, items]) => ({ group_id, items })), locked_count: lockedCount ?? 0, books })
+    }
+
+    if (action === 'book_mark_sent' || action === 'book_mark_delivered') {
+      if (typeof body.id !== 'string' || !UUID.test(body.id)) return json({ error: 'Invalid input' }, 400)
+      const { data: ship } = await db.from('book_shipments').select('id, user_id, order_id, status').eq('id', body.id).maybeSingle()
+      if (!ship) return json({ error: 'Not found' }, 404)
+      const nowIso = new Date().toISOString()
+      if (action === 'book_mark_sent') {
+        const courier = typeof body.courier === 'string' ? body.courier.trim().slice(0, 60) : ''
+        const waybill = typeof body.waybill === 'string' ? body.waybill.trim().slice(0, 60) : ''
+        const url = cleanTrackingUrl(body.tracking_url)
+        if (courier.length < 2) return json({ error: 'invalid_courier', message: 'Enter the courier name.' }, 400)
+        if (!/^[A-Za-z0-9][A-Za-z0-9 -]{1,59}$/.test(waybill)) return json({ error: 'invalid_waybill', message: 'Enter a valid waybill number.' }, 400)
+        if (url === false) return json({ error: 'invalid_tracking_url', message: 'The tracking link must start with https://' }, 400)
+        const { data: done, error } = await db.from('book_shipments')
+          .update({ status: 'in_transit', courier, waybill, tracking_url: url, shipped_at: nowIso, updated_at: nowIso })
+          .eq('id', ship.id).eq('status', 'draft').select('id')
+        if (error) return json({ error: 'Update failed' }, 500)
+        if (!done?.length) return json({ error: 'nothing_to_update', message: 'This parcel was already sent.' }, 409)
+        await db.from('notifications').insert({
+          user_id: ship.user_id, related_id: ship.order_id, type: 'book_shipped',
+          title: 'Your printed book has shipped', message: `It is on its way with ${courier}. Tracking number: ${waybill}.`,
+        })
+        const { data: u } = await db.auth.admin.getUserById(ship.user_id)
+        if (u?.user?.email) {
+          sendAppEmail({
+            to: u.user.email, template: 'reward-shipped', idempotencyKey: `book-shipped-${ship.id}`,
+            data: { item: 'book', childNames: [], courier, waybill, trackingUrl: url },
+          })
+        }
+        await log('admin_wp_book_sent', { book_shipment_id: ship.id, order_id: ship.order_id, waybill }, ship.user_id)
+        return json({ ok: true })
+      }
+      const { data: done, error } = await db.from('book_shipments')
+        .update({ status: 'delivered', delivered_at: nowIso, updated_at: nowIso })
+        .eq('id', ship.id).eq('status', 'in_transit').select('id')
+      if (error) return json({ error: 'Update failed' }, 500)
+      if (!done?.length) return json({ error: 'nothing_to_update', message: 'Only a sent parcel can be marked delivered.' }, 409)
+      await db.from('notifications').insert({
+        user_id: ship.user_id, related_id: ship.order_id, type: 'book_delivered',
+        title: 'Your printed book was delivered', message: 'The courier has marked the parcel as delivered. Enjoy it together.',
+      })
+      await log('admin_wp_book_delivered', { book_shipment_id: ship.id, order_id: ship.order_id }, ship.user_id)
+      return json({ ok: true })
     }
 
     if (action === 'mark_shipped' || action === 'mark_delivered') {
@@ -398,12 +454,14 @@ Deno.serve(async (req) => {
           support_email: typeof v('support_email') === 'string' ? v('support_email') : null,
           kits_in_stock: parseStock(v('kits_in_stock')),
           pendant_sets_in_stock: parseStock(v('pendant_sets_in_stock')),
+          book_copies_in_stock: parseStock(v('book_copies_in_stock')),
           maintenance_mode: v('maintenance_mode') === true,
         },
         maintenance_signups: (await db.from('maintenance_signups').select('id', { count: 'exact', head: true })).count ?? 0,
         low_stock: {
           kits: isLowStock(parseStock(v('kits_in_stock'))),
           pendants: isLowStock(parseStock(v('pendant_sets_in_stock'))),
+          books: isLowStock(parseStock(v('book_copies_in_stock'))),
         },
         updated,
         paid_family_passes: await paidPassCount(),

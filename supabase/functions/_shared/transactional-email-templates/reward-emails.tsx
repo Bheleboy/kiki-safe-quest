@@ -58,7 +58,7 @@ export const rewardUnlocked = {
 } satisfies TemplateEntry
 
 // Armour Kit shipped. FIXED copy; child names, courier, waybill and an https tracking link are cleaned and length-limited.
-interface ShippedProps { childNames?: string[]; courier?: string; waybill?: string; trackingUrl?: string | null; supportEmail?: string }
+interface ShippedProps { childNames?: string[]; courier?: string; waybill?: string; trackingUrl?: string | null; supportEmail?: string; item?: string }
 
 const safeUrl = (v?: string | null) => {
   if (!v || typeof v !== 'string' || v.length > 500) return ''
@@ -67,7 +67,9 @@ const safeUrl = (v?: string | null) => {
 
 const RewardShipped = (p: ShippedProps) => {
   const names = (Array.isArray(p.childNames) ? p.childNames : []).slice(0, 8).map((n) => safeName(n))
-  const who = names.length === 0 ? 'Your Armour Kit' : names.length === 1 ? `${names[0]}'s Armour Kit` : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}'s Armour Kits`
+  const book = p.item === 'book'
+  const what = book ? 'Printed book' : 'Armour Kit'
+  const who = book ? 'Your printed book' : names.length === 0 ? 'Your Armour Kit' : names.length === 1 ? `${names[0]}'s Armour Kit` : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}'s Armour Kits`
   const courier = safeText(p.courier, 60)
   const waybill = safeText(p.waybill, 60)
   const url = safeUrl(p.trackingUrl)
@@ -82,8 +84,8 @@ const RewardShipped = (p: ShippedProps) => {
           {courier ? (<><Text style={label}>Courier</Text><Text style={row}>{courier}</Text></>) : null}
           {waybill ? (<><Text style={label}>Tracking number</Text><Text style={row}>{waybill}</Text></>) : null}
           {url ? (<><Text style={label}>Track the parcel</Text><Text style={row}><a href={url} style={link}>{url}</a></Text></>) : null}
-          <SupportButton supportEmail={p.supportEmail} subject={waybill ? `Armour Kit delivery question, tracking number ${waybill}` : 'Armour Kit delivery question'} />
-          <Text style={footer}>You are receiving this because you bought an Armour Kit on Kiki Warrior.</Text>
+          <SupportButton supportEmail={p.supportEmail} subject={waybill ? `${what} delivery question, tracking number ${waybill}` : `${what} delivery question`} />
+          <Text style={footer}>{book ? "You are receiving this because you bought the printed book Kiki's Armour of God on Kiki Warrior." : 'You are receiving this because you bought an Armour Kit on Kiki Warrior.'}</Text>
         </Container>
       </Body>
     </Html>
@@ -93,6 +95,7 @@ const RewardShipped = (p: ShippedProps) => {
 export const rewardShipped = {
   component: RewardShipped,
   subject: (data: Record<string, any>) => {
+    if (data?.item === 'book') return 'Your printed book is on its way'
     const n = Array.isArray(data?.childNames) ? data.childNames.length : 0
     return n > 1 ? 'Your Armour Kits are on their way' : 'Your Armour Kit is on its way'
   },

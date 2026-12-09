@@ -33,7 +33,7 @@ vi.mock("@/hooks/useCourseAccess", () => ({
 }));
 vi.mock("@/integrations/supabase/client", () => {
   const builder: Record<string, unknown> = {};
-  for (const m of ["from", "select", "eq", "is"]) builder[m] = () => builder;
+  for (const m of ["from", "select", "eq", "is", "order", "limit"]) builder[m] = () => builder;
   builder.maybeSingle = () => Promise.resolve({ data: null, error: null });
   builder.then = (res: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(res);
   return { supabase: builder };
@@ -175,11 +175,13 @@ describe("parent dashboard cards before the PIN", () => {
     cleanup = m.unmount;
     await flush(); await flush();
     const c = m.container;
-    expect(button(c, "Buy for")).toBeFalsy();
+    expect(button(c, "Buy the printed book")).toBeFalsy();
     expect(c.textContent).not.toContain("R125");
+    expect(c.textContent).not.toContain("Recipient name");
     click(button(c, "Unlock as a parent"));
     act(() => pinPrompt.enter("1234"));
     await flush();
-    expect(button(c, "Buy for")).toBeTruthy();
+    expect(button(c, "Buy the printed book")).toBeTruthy();
+    expect(c.textContent).toContain("Recipient name");
   });
 });

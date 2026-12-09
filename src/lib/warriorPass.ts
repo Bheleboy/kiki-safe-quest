@@ -35,7 +35,7 @@ export function readPassReturnPath(): string {
 
 const FIELD_MESSAGES: Record<string, string> = {
   method: "Choose door delivery or a Courier Guy locker.",
-  recipient_name: "Please enter the name of the person receiving the kit.",
+  recipient_name: "Please enter the name of the person receiving the parcel.",
   phone: "Please enter a valid phone number.",
   locker_code: "Please enter the Courier Guy locker code.",
   address_line1: "Please enter the street address.",
@@ -45,6 +45,25 @@ const FIELD_MESSAGES: Record<string, string> = {
 };
 
 export const KITS_SOLD_OUT = "Armour Kits are sold out for now. Lessons are still available.";
+
+export const BOOK_SOLD_OUT = "The printed book is sold out for now.";
+
+/** Printed book delivery line on the buy card when both delivery options cost nothing. */
+export const BOOK_FREE_DELIVERY_COPY = "Free delivery to your door or a Courier Guy locker.";
+/** Same line when delivery has a fee, or before the fees have loaded. */
+export const BOOK_DELIVERY_COPY = "Posted to your door or a Courier Guy locker.";
+/**
+ * OWNER TO CONFIRM: how long the printed book takes to ship, for example
+ * "Ships within 3 working days." Left empty until confirmed, so no timing is promised on the site.
+ */
+export const BOOK_SHIP_TIME_COPY = "";
+
+/** What a parent sees for a printed book parcel. */
+export const BOOK_PARCEL_STATUS: Record<string, string> = {
+  draft: "Getting ready to post",
+  in_transit: "Sent",
+  delivered: "Delivered",
+};
 
 /** Parent-facing description of the kit. Never shown to children. */
 export const KIT_PARENT_COPY = "The Armour Kit: a real Armour of God coin and wristband, posted to your door or a Courier Guy locker when your child finishes the course.";
@@ -57,7 +76,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   pass_required: "Armour Kits are for families with the Warrior Pass.",
   kits_sold_out: KITS_SOLD_OUT,
   delivery_required: "Choose door delivery or a Courier Guy locker.",
-  delivery_unavailable: "Kit delivery is not available yet. You can still buy the Warrior Pass.",
+  delivery_unavailable: "Delivery to this option is not available yet.",
+  book_sold_out: BOOK_SOLD_OUT,
   invalid_kind: "Please refresh the page and try again.",
   invalid_child: "Please choose children from your family.",
   kit_exists: "One of these children already has an Armour Kit.",
@@ -68,7 +88,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   not_available: "The Warrior Pass is not available yet.",
   book_not_available: "The book is not available right now.",
   already_has_book: "Your family already owns the book.",
-  not_owned: "Buy the book first to download it.",
+  not_owned: "This download is only for families who bought the PDF.",
 };
 
 export function checkoutErrorMessage(data: { error?: string; field?: string; message?: string } | undefined): string {

@@ -198,7 +198,7 @@ function OrderDrawer({ orderId, onClose, onChanged }: { orderId: string | null; 
                 <ul className="space-y-1">
                   {o.metadata.lines.map((l: any, i: number) => {
                     const kit = detail.kits.find((k: any) => k.child_id === l.child_id);
-                    return <li key={i}>{l.type === "family_pass" ? "Family Warrior Pass" : l.type === "book" ? "Family library book" : l.type === "delivery" ? (l.method === "locker" ? "Delivery to a Courier Guy locker" : "Door delivery") : "Armour Kit"}{kit?.child_name ? ` (${kit.child_name})` : ""}: {l.type === "delivery" && l.amount_cents === 0 ? "Free delivery" : rands(l.amount_cents)}</li>;
+                    return <li key={i}>{l.type === "family_pass" ? "Family Warrior Pass" : l.type === "book" ? (l.format === "print" ? "Printed book" : "Book (PDF)") : l.type === "delivery" ? (l.method === "locker" ? "Delivery to a Courier Guy locker" : "Door delivery") : "Armour Kit"}{kit?.child_name ? ` (${kit.child_name})` : ""}: {l.type === "delivery" && l.amount_cents === 0 ? "Free delivery" : rands(l.amount_cents)}</li>;
                   })}
                 </ul>
               </div>
@@ -208,8 +208,18 @@ function OrderDrawer({ orderId, onClose, onChanged }: { orderId: string | null; 
               <div>
                 <p className="font-display uppercase text-xs tracking-widest text-charcoal/70 mb-2">Access from this order</p>
                 {detail.entitlements.map((e: any) => (
-                  <p key={e.id}>{e.kind === "family_pass" ? "Warrior Pass" : "Book"}: {e.revoked_at ? `removed ${fmtDate(e.revoked_at)}` : `active since ${fmtDate(e.granted_at)}`}</p>
+                  <p key={e.id}>{e.kind === "family_pass" ? "Warrior Pass" : "Book PDF"}: {e.revoked_at ? `removed ${fmtDate(e.revoked_at)}` : `active since ${fmtDate(e.granted_at)}`}</p>
                 ))}
+              </div>
+            )}
+
+            {detail.book_parcel && (
+              <div>
+                <p className="font-display uppercase text-xs tracking-widest text-charcoal/70 mb-2">Printed book parcel</p>
+                <p>
+                  {detail.book_parcel.status === "delivered" ? `Delivered ${fmtDate(detail.book_parcel.delivered_at)}` : detail.book_parcel.status === "in_transit" ? `Sent ${fmtDate(detail.book_parcel.shipped_at)}` : "To pack"}
+                  {detail.book_parcel.waybill ? `, ${detail.book_parcel.courier} ${detail.book_parcel.waybill}` : ""}. Manage it under Rewards.
+                </p>
               </div>
             )}
 

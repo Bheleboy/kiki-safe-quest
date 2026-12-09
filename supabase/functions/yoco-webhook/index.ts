@@ -51,6 +51,7 @@ async function sendReceipt(order: any) {
     data: {
       orderNumber: `KW-${String(order.id).slice(0, 8).toUpperCase()}`,
       kind: order.kind,
+      bookFormat: order.metadata?.book_format === 'print' ? 'print' : null,
       hasKits,
       businessName,
       items,

@@ -85,6 +85,13 @@
       "when": 1795043854296,
       "tag": "0011_public_site_settings_paywall_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796844852926,
+      "tag": "0012_printed_book_stock_and_parcels",
+      "breakpoints": true
     }
   ]
 }

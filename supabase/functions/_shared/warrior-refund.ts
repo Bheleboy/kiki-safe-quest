@@ -63,7 +63,7 @@ export async function applyOrderRefund(opts: {
     if (u?.user?.email) {
       emailQueued = await sendAppEmailNow({
         to: u.user.email, template: 'order-refunded', idempotencyKey: `order-refunded-${order.id}`,
-        data: { orderNumber: ref, amount: rand(order.amount_cents), kind: order.kind },
+        data: { orderNumber: ref, amount: rand(order.amount_cents), kind: order.kind, bookFormat: (order.metadata as any)?.book_format === 'print' ? 'print' : null },
       })
     } else {
       console.error('refund email skipped: no email on account', order.id)

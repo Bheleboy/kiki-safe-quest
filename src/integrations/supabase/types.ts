@@ -244,6 +244,100 @@ export type Database = {
         }
         Relationships: []
       }
+      book_shipments: {
+        Row: {
+          address_line1: string | null
+          address_line2: string | null
+          city: string | null
+          courier: string | null
+          created_at: string
+          delivered_at: string | null
+          delivery_method: string | null
+          id: string
+          locker_code: string | null
+          order_id: string
+          phone: string | null
+          postal_code: string | null
+          province: string | null
+          quantity: number
+          recipient_name: string | null
+          shipment_group_id: string | null
+          shipped_at: string | null
+          status: string
+          suburb: string | null
+          tracking_url: string | null
+          updated_at: string
+          user_id: string
+          waybill: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address_line1?: string | null
+          address_line2?: string | null
+          city?: string | null
+          courier?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          delivery_method?: string | null
+          id?: string
+          locker_code?: string | null
+          order_id: string
+          phone?: string | null
+          postal_code?: string | null
+          province?: string | null
+          quantity?: number
+          recipient_name?: string | null
+          shipment_group_id?: string | null
+          shipped_at?: string | null
+          status?: string
+          suburb?: string | null
+          tracking_url?: string | null
+          updated_at?: string
+          user_id: string
+          waybill?: string | null
+        }
+        Update: {
+          address_line1?: string | null
+          address_line2?: string | null
+          city?: string | null
+          courier?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          delivery_method?: string | null
+          id?: string
+          locker_code?: string | null
+          order_id?: string
+          phone?: string | null
+          postal_code?: string | null
+          province?: string | null
+          quantity?: number
+          recipient_name?: string | null
+          shipment_group_id?: string | null
+          shipped_at?: string | null
+          status?: string
+          suburb?: string | null
+          tracking_url?: string | null
+          updated_at?: string
+          user_id?: string
+          waybill?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "book_shipments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "book_shipments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bulk_code_batches: {
         Row: {
           amount_cents: number | null

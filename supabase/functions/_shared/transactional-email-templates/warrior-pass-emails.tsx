@@ -6,7 +6,7 @@ import { SupportButton } from './support-button.tsx'
 
 // Receipt with FIXED copy. Only validated, length-limited values are injected.
 interface Item { label?: string; amount?: string }
-interface Props { orderNumber?: string; items?: Item[]; amount?: string; date?: string; kind?: string; hasKits?: boolean; businessName?: string }
+interface Props { orderNumber?: string; items?: Item[]; amount?: string; date?: string; kind?: string; bookFormat?: string | null; hasKits?: boolean; businessName?: string }
 
 const safeOrder = (v?: string) => (v && /^KW-[A-Z0-9]{4,12}$/.test(v) ? v : 'KW-ORDER')
 // A price, or the fixed words "Free delivery" for a delivery line that costs nothing.
@@ -27,7 +27,9 @@ const Receipt = (p: Props) => {
         <Container style={container}>
           <Heading style={h1}>Thank you for your order</Heading>
           <Text style={text}>
-            {p.kind === 'book'
+            {p.kind === 'book' && p.bookFormat === 'print'
+              ? "Your payment was received. Your printed copy of Kiki's Armour of God, Premium Edition will be posted to the delivery details you gave us. We will email you the tracking details when it is sent."
+              : p.kind === 'book'
               ? "Your payment was received. Kiki's Armour of God, Premium Edition is ready to download in the Family library on your parent dashboard."
               : p.kind === 'extra_kit'
                 ? 'Your payment was received and your Armour Kit order is confirmed.'
@@ -73,7 +75,7 @@ export const warriorPassReceipt = {
 } satisfies TemplateEntry
 
 // Refund confirmation. FIXED copy; only a validated order number and amount are injected.
-interface RefundProps { orderNumber?: string; amount?: string; kind?: string; supportEmail?: string }
+interface RefundProps { orderNumber?: string; amount?: string; kind?: string; bookFormat?: string | null; supportEmail?: string }
 
 const Refunded = (p: RefundProps) => (
   <Html lang="en" dir="ltr">
@@ -87,6 +89,8 @@ const Refunded = (p: RefundProps) => (
         {safeAmount(p.amount) ? <Text style={total}>Refunded: {safeAmount(p.amount)}</Text> : null}
         {p.kind === 'family_pass' ? (
           <Text style={text}>The Warrior Pass on this order is no longer active. Lessons your children have already finished stay open.</Text>
+        ) : p.kind === 'book' && p.bookFormat === 'print' ? (
+          <Text style={text}>This refund is for the printed book on this order. If the book has not been sent yet, it will not be posted.</Text>
         ) : p.kind === 'book' ? (
           <Text style={text}>The book on this order is no longer in your Family library.</Text>
         ) : null}

@@ -26,6 +26,8 @@ export interface PublicSiteSettings {
   maintenance_mode: boolean;
   /** Warrior Pass payments switched on. Missing or malformed means false (fail closed). */
   paywall_enabled: boolean;
+  /** No printed book copies left. Missing or malformed means false. Never the stock number. */
+  book_sold_out: boolean;
   prices: {
     family_pass_cents?: number | null; launch_family_pass_cents?: number | null; launch_limit?: number | null;
     kit_cents?: number | null; book_cents?: number | null; delivery_locker_cents?: number | null; delivery_door_cents?: number | null;
@@ -43,6 +45,7 @@ export function parsePublicSettings(data: unknown): PublicSiteSettings | null {
   return {
     maintenance_mode: d.maintenance_mode === true,
     paywall_enabled: d.paywall_enabled === true,
+    book_sold_out: d.book_sold_out === true,
     prices: p ? {
       family_pass_cents: num(p.family_pass_cents), launch_family_pass_cents: num(p.launch_family_pass_cents),
       launch_limit: num(p.launch_limit), kit_cents: num(p.kit_cents), book_cents: num(p.book_cents),

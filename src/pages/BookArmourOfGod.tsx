@@ -116,7 +116,6 @@ export default function BookArmourOfGod() {
       "@type": "Book",
       name: "Kiki's Armour of God",
       author: { "@type": "Person", name: "Nonala Tose Dagada" },
-      bookFormat: "https://schema.org/EBook",
       inLanguage: "en",
       audience: { "@type": "PeopleAudience", suggestedMinAge: 4, suggestedMaxAge: 12 },
       about: ["Armour of God", "Ephesians 6", "Christian faith for children"],
@@ -124,6 +123,25 @@ export default function BookArmourOfGod() {
         "A Christian workbook for children aged 4-12 that teaches the Armour of God from Ephesians 6 through activities, prayers and Bible verses.",
       url: `${SITE_URL}/books/armour-of-god`,
       image: `${SITE_URL}${BOOK_COVER}`,
+      // The printed copy sold on this site: a physical book, posted in South Africa.
+      ...(directPdf.visible && directPdf.bookCents !== null ? {
+        offers: {
+          "@type": "Offer",
+          url: `${SITE_URL}/books/armour-of-god`,
+          price: (directPdf.bookCents / 100).toFixed(2),
+          priceCurrency: "ZAR",
+          itemCondition: "https://schema.org/NewCondition",
+          availability: directPdf.soldOut ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+          eligibleRegion: { "@type": "Country", name: "ZA" },
+          ...(directPdf.freeDelivery ? {
+            shippingDetails: {
+              "@type": "OfferShippingDetails",
+              shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "ZAR" },
+              shippingDestination: { "@type": "DefinedRegion", addressCountry: "ZA" },
+            },
+          } : {}),
+        },
+      } : {}),
     },
     {
       "@context": "https://schema.org",
@@ -218,7 +236,7 @@ export default function BookArmourOfGod() {
               </ul>
             </div>
 
-            {/* Direct PDF from Kiki Warrior: a loading card while settings load, then the offer when payments are live or an admin previews */}
+            {/* Printed book from Kiki Warrior: a loading card while settings load, then the offer when payments are live or an admin previews */}
             <BookDirectDownload option={directPdf} />
 
             {/* Store links, only while SHOW_BOOK_STORE_LINKS is on */}

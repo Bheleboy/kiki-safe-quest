@@ -2,7 +2,7 @@
 // action "checkout" verifies the parent PIN, creates or reuses a pending order
 // and opens a Yoco hosted checkout. Prices are only ever computed here.
 import { admin, clientIp, cors, getClaimsFrom, hitLimit, isRegisteredSession, json, logEvent, userAgent } from '../_shared/security.ts'
-import { chargeableLines, computeCheckout, hasKitStock, lineLabel, parseDelivery, parsePrices, parseStock, quotePrices, sameOrderContents, type CheckoutKind } from '../_shared/warrior-pass.ts'
+import { chargeableLines, computeCheckout, hasBookStock, hasKitStock, lineLabel, parseDelivery, parsePrices, parseStock, quotePrices, sameOrderContents, type CheckoutKind } from '../_shared/warrior-pass.ts'
 import { allowedReturnOrigin, isAdminUser, verifyParentPin, yocoPaymentsConfig } from '../_shared/warrior-pass-server.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
 
   const [isAdmin, settingsRes] = await Promise.all([
     isAdminUser(userId),
-    admin.from('app_settings').select('key, value').in('key', ['paywall_enabled', 'prices', 'kits_in_stock']),
+    admin.from('app_settings').select('key, value').in('key', ['paywall_enabled', 'prices', 'kits_in_stock', 'book_copies_in_stock']),
   ])
   const settings = new Map((settingsRes.data ?? []).map((r) => [r.key, r.value]))
   // Shipped switched off: only admins (preview) can use checkout until the paywall is enabled.
@@ -39,6 +39,7 @@ Deno.serve(async (req) => {
 
   const prices = parsePrices(settings.get('prices'))
   const kitsInStock = parseStock(settings.get('kits_in_stock'))
+  const bookCopiesInStock = parseStock(settings.get('book_copies_in_stock'))
   const [childrenRes, passRes, paidRes, bookRes] = await Promise.all([
     admin.from('children').select('id, first_name').eq('parent_id', userId).order('created_at'),
     admin.from('entitlements').select('id, granted_at').eq('user_id', userId).eq('kind', 'family_pass').is('revoked_at', null).maybeSingle(),
@@ -72,6 +73,8 @@ Deno.serve(async (req) => {
       // Stock is only exposed as availability; the pass itself is never blocked by stock.
       kits_sold_out: !hasKitStock(kitsInStock, 1),
       kit_stock: kitsInStock,
+      // The printed book: availability only, never the number of copies.
+      book_sold_out: !hasBookStock(bookCopiesInStock),
       children: children.map((c) => ({ id: c.id, first_name: c.first_name, has_kit: withKits.includes(c.id) })),
       delivery: delivery ?? null,
     })
@@ -88,17 +91,17 @@ Deno.serve(async (req) => {
     return json({ error: 'invalid_child' }, 400)
   }
   if (body?.consent !== true) return json({ error: 'consent_required' }, 400)
-  // Only Armour Kits are posted, so only a checkout with kits needs delivery details.
-  const delivery = extras.length > 0 ? parseDelivery(body?.delivery) : null
+  // Armour Kits and the printed book are posted, so those checkouts need delivery details.
+  const delivery = extras.length > 0 || kind === 'book' ? parseDelivery(body?.delivery) : null
   if (delivery && !delivery.ok) return json({ error: 'invalid_delivery', field: delivery.field }, 400)
 
   const result = computeCheckout(
     { kind, includedKitChildId: included, extraKitChildIds: extras, deliveryMethod: delivery?.ok ? delivery.value.delivery_method : null },
-    { prices, paidFamilyPassCount: paidCount, hasActivePass: hasPass, ownedChildIds: childIds, childrenWithKits: withKits, hasBook, kitsInStock },
+    { prices, paidFamilyPassCount: paidCount, hasActivePass: hasPass, ownedChildIds: childIds, childrenWithKits: withKits, hasBook, kitsInStock, bookCopiesInStock },
   )
   if (!result.ok) {
     const status = result.error === 'prices_unavailable' || result.error === 'delivery_unavailable' ? 503
-      : result.error === 'book_not_available' || result.error === 'kits_sold_out' ? 409 : 400
+      : result.error === 'book_not_available' || result.error === 'kits_sold_out' || result.error === 'book_sold_out' ? 409 : 400
     return json({ error: result.error }, status)
   }
 
@@ -136,6 +139,8 @@ Deno.serve(async (req) => {
     metadata = {
       lines: result.lines, launch_price: result.launch, return_origin: allowedReturnOrigin(req),
       delivery_method: result.delivery_method, delivery_cents: result.delivery_cents,
+      // New book orders are printed copies that are posted. Fulfilment reads this marker.
+      ...(result.kind === 'book' ? { book_format: 'print' } : {}),
     }
     const { data: order, error } = await admin.from('orders').insert({
       user_id: userId,

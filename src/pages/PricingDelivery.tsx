@@ -32,7 +32,7 @@ export default function PricingDelivery() {
     <PublicPage>
       <SEO
         title="Prices, Delivery and Refunds | Kiki Warrior"
-        description="Kiki Warrior prices for the Family Warrior Pass, Armour Kits and the Armour of God book, how delivery with The Courier Guy works, and our refund policy."
+        description="Kiki Warrior prices for the Family Warrior Pass, Armour Kits and the printed Armour of God book, how delivery with The Courier Guy works, and our refund policy."
         path="/pricing-and-delivery"
       />
       <main className="max-w-4xl mx-auto px-4 py-12">
@@ -53,8 +53,8 @@ export default function PricingDelivery() {
                 <p>A real Armour of God coin and wristband, posted when your child finishes the course. Armour Kits are for families with the Warrior Pass.</p>
               </li>
               <li className="rounded-2xl border border-primary/15 bg-card p-4">
-                <p className="font-display text-base font-bold text-charcoal uppercase tracking-wide">Kiki's Armour of God, Premium Edition PDF{book ? `: ${book}` : ""}</p>
-                <p>Printable PDF, instant download. One purchase covers every child in your family.</p>
+                <p className="font-display text-base font-bold text-charcoal uppercase tracking-wide">Kiki's Armour of God, Premium Edition (printed copy){book ? `: ${book}${deliveryWords}` : ""}</p>
+                <p>A printed copy of the book, posted to your door or a Courier Guy locker. One copy per order.</p>
               </li>
               <li className="rounded-2xl border border-primary/15 bg-card p-4">
                 <p className="font-display text-base font-bold text-charcoal uppercase tracking-wide">Schools, churches and clubs</p>
@@ -66,10 +66,11 @@ export default function PricingDelivery() {
           <section className="space-y-3">
             <h2 className={h2}>Delivery</h2>
             <ul className="list-disc pl-6 space-y-1.5">
-              <li>Armour Kits are delivered in South Africa by The Courier Guy, to your door or to a Courier Guy locker.</li>
+              <li>Armour Kits and the printed book are delivered in South Africa by The Courier Guy, to your door or to a Courier Guy locker.</li>
+              <li>The printed book is posted after your payment is confirmed.</li>
               <li>Each kit is posted when that child finishes the course. Brothers and sisters who finish close together share one parcel.</li>
-              {p && <li>{freeDelivery ? "Delivery is free. You pay no delivery fee for Armour Kits." : "The delivery fee is shown at checkout before you pay, and is charged once per order."}</li>}
-              <li>We email you a tracking link when the kit is on its way.</li>
+              {p && <li>{freeDelivery ? "Delivery is free. You pay no delivery fee for Armour Kits or the printed book." : "The delivery fee is shown at checkout before you pay, and is charged once per order."}</li>}
+              <li>We email you a tracking link when your parcel is on its way.</li>
             </ul>
           </section>
 
@@ -77,8 +78,8 @@ export default function PricingDelivery() {
           <section className="space-y-3">
             <h2 className={h2}>Refunds and returns</h2>
             <ul className="list-disc pl-6 space-y-1.5">
-              <li>The Warrior Pass and the book PDF can be refunded within 7 days of payment, as long as the paid lessons have not been started and the PDF has not been downloaded.</li>
-              <li>Armour Kits can be returned unused within 14 days of delivery.</li>
+              <li>The Warrior Pass can be refunded within 7 days of payment, as long as the paid lessons have not been started.</li>
+              <li>Armour Kits and the printed book can be returned unused within 14 days of delivery.</li>
               <li>If an item arrives damaged or is the wrong item, we will replace it.</li>
               <li>To ask for a refund, return or replacement, email {mail} with your order number from your receipt.</li>
             </ul>

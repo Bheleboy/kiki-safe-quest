@@ -7,7 +7,7 @@ import { mount } from "@/test/mount";
 const state = vi.hoisted(() => {
   const user = { id: "u1" }; const session = { access_token: "t" };
   const values = { parent: { user, session, profile: { is_admin: false } }, admin: { user, session, profile: { is_admin: true } } };
-  return { role: "parent" as "parent" | "admin", paywallActive: false, isPreview: false, publicPaywall: false, owned: false, settingsLoaded: true, values };
+  return { role: "parent" as "parent" | "admin", paywallActive: false, isPreview: false, publicPaywall: false, owned: false, settingsLoaded: true, soldOut: false, freeDelivery: false, parcels: [] as Record<string, unknown>[], values };
 });
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => state.values[state.role],
@@ -20,14 +20,14 @@ vi.mock("@/hooks/useCourseAccess", () => ({
   notifyCourseAccessChanged: vi.fn(),
 }));
 vi.mock("@/hooks/usePublicSettings", () => ({
-  usePublicSettings: () => !state.settingsLoaded ? { settings: null, loaded: false } : ({ settings: { maintenance_mode: false, paywall_enabled: state.publicPaywall, prices: { book_cents: 12500 }, receipt_business_name: null, support_email: null }, loaded: true }),
+  usePublicSettings: () => !state.settingsLoaded ? { settings: null, loaded: false } : ({ settings: { maintenance_mode: false, paywall_enabled: state.publicPaywall, book_sold_out: state.soldOut, prices: { book_cents: 12500, ...(state.freeDelivery ? { delivery_locker_cents: 0, delivery_door_cents: 0 } : {}) }, receipt_business_name: null, support_email: null }, loaded: true }),
 }));
 vi.mock("@/components/security/ParentGate", () => ({ useParentPin: () => ({ guard: () => {}, dialog: null }) }));
 vi.mock("@/integrations/supabase/client", () => {
   const b: Record<string, unknown> = {};
-  for (const m of ["from", "select", "eq", "is", "order", "insert"]) b[m] = () => b;
+  for (const m of ["from", "select", "eq", "is", "order", "insert", "limit"]) b[m] = () => b;
   b.maybeSingle = () => Promise.resolve({ data: state.owned ? { id: "e1" } : null, error: null });
-  b.then = (res: (v: unknown) => unknown) => Promise.resolve({ data: [{ store_name: "Amazon" }], error: null }).then(res);
+  b.then = (res: (v: unknown) => unknown) => Promise.resolve({ data: state.parcels.length ? state.parcels : [{ store_name: "Amazon" }], error: null }).then(res);
   return { supabase: b };
 });
 vi.mock("@/components/SEO", () => ({ default: () => null }));
@@ -66,7 +66,7 @@ function expectNoStoreLinks(c: HTMLElement) {
   expect(text).not.toMatch(/Prefer a store|Buy it from a store|Buy Now|Get Your Copy/i);
 }
 
-beforeEach(() => { Object.assign(state, { role: "parent", paywallActive: false, isPreview: false, publicPaywall: false, owned: false, settingsLoaded: true }); });
+beforeEach(() => { Object.assign(state, { role: "parent", paywallActive: false, isPreview: false, publicPaywall: false, owned: false, settingsLoaded: true, soldOut: false, freeDelivery: false, parcels: [] }); });
 afterEach(() => { cleanup?.(); cleanup = null; });
 
 describe("book page with store links switched off", () => {
@@ -74,7 +74,7 @@ describe("book page with store links switched off", () => {
     const c = await render(<BookArmourOfGod />);
     expectNoStoreLinks(c);
     expect(c.textContent).not.toMatch(/launching soon|coming soon|very soon/i);
-    expect(c.textContent).not.toContain("Get the printable PDF from Kiki Warrior");
+    expect(c.textContent).not.toContain("Get the printed book from Kiki Warrior");
     expect(c.textContent).not.toContain("R125");
   });
 
@@ -83,9 +83,9 @@ describe("book page with store links switched off", () => {
     const c = await render(<BookArmourOfGod />);
     expectNoStoreLinks(c);
     expect(c.textContent).not.toMatch(/launching soon|coming soon|very soon/i);
-    expect(c.textContent).toContain("Get the printable PDF from Kiki Warrior");
+    expect(c.textContent).toContain("Get the printed book from Kiki Warrior");
     expect(c.textContent).not.toMatch(/R\s?\d/);
-    const buy = [...c.querySelectorAll("button")].find((b) => b.textContent?.includes("Buy and download"));
+    const buy = [...c.querySelectorAll("button")].find((b) => b.textContent?.includes("Buy the printed book"));
     expect(buy?.disabled).toBe(true);
   });
 
@@ -93,9 +93,9 @@ describe("book page with store links switched off", () => {
     Object.assign(state, { role: "admin", isPreview: true });
     const c = await render(<BookArmourOfGod />);
     expectNoStoreLinks(c);
-    expect(c.textContent).toContain("Get the printable PDF from Kiki Warrior");
+    expect(c.textContent).toContain("Get the printed book from Kiki Warrior");
     expect(c.textContent).toContain("R125");
-    expect(c.textContent).toContain("Buy and download");
+    expect(c.textContent).toContain("Buy the printed book");
     expect(c.textContent).not.toContain("Launching soon");
   });
 
@@ -103,8 +103,23 @@ describe("book page with store links switched off", () => {
     state.publicPaywall = true;
     const c = await render(<BookArmourOfGod />);
     expectNoStoreLinks(c);
-    expect(c.textContent).toContain("Buy and download");
+    expect(c.textContent).toContain("Buy the printed book");
     expect(c.textContent).not.toContain("Launching soon");
+  });
+
+  it("sells the printed book with no PDF or download wording, and says Free delivery when both fees are 0", async () => {
+    Object.assign(state, { publicPaywall: true, freeDelivery: true });
+    const c = await render(<BookArmourOfGod />);
+    expect(c.textContent).toContain("Free delivery to your door or a Courier Guy locker.");
+    expect(c.textContent).not.toMatch(/pdf|download|print the activity/i);
+  });
+
+  it("shows Sold out and no buy button when no printed copies are left", async () => {
+    Object.assign(state, { publicPaywall: true, soldOut: true });
+    const c = await render(<BookArmourOfGod />);
+    const soldOut = [...c.querySelectorAll("button")].find((b) => b.textContent?.includes("Sold out"));
+    expect(soldOut?.disabled).toBe(true);
+    expect(c.textContent).not.toContain("Buy the printed book");
   });
 });
 
@@ -131,12 +146,25 @@ describe("family library card with store links switched off", () => {
     expect(c.textContent).toContain("Unlock as a parent");
   });
 
-  it("still offers the download when the family owns the book", async () => {
+  it("keeps the PDF download for a family that bought the PDF earlier", async () => {
     state.owned = true;
     const c = await render(<FamilyLibraryCard />);
     expectNoStoreLinks(c);
-    expect(c.textContent).toContain("Download");
+    expect(c.textContent).toContain("Download the PDF");
     expect(c.textContent).not.toContain("Launching soon");
+  });
+
+  it("offers the printed book, not the PDF, to a family that does not own it", async () => {
+    state.paywallActive = true;
+    const c = await render(<FamilyLibraryCard />);
+    expect(c.textContent).toContain("Printed copy, posted to your door or a Courier Guy locker.");
+    expect(c.textContent).not.toMatch(/pdf|download/i);
+  });
+
+  it("shows a paid printed book as getting ready to post", async () => {
+    Object.assign(state, { paywallActive: true, parcels: [{ id: "p1", status: "draft", courier: null, waybill: null, created_at: "2026-12-09T10:00:00Z", orders: { status: "paid" } }] });
+    const c = await render(<FamilyLibraryCard />);
+    expect(c.textContent).toContain("Printed book: Getting ready to post");
   });
 });
 
@@ -159,7 +187,9 @@ describe("pricing page book line", () => {
     for (const on of [false, true]) {
       state.publicPaywall = on;
       const c = await render(<PricingDelivery />);
-      expect(c.textContent).toContain("Premium Edition PDF: R125");
+      expect(c.textContent).toContain("Premium Edition (printed copy): R125");
+      expect(c.textContent).toContain("Armour Kits and the printed book can be returned unused within 14 days of delivery.");
+      expect(c.textContent).not.toMatch(/pdf|instant download/i);
       expect(c.textContent).not.toMatch(/launching soon|coming soon/i);
       cleanup?.(); cleanup = null;
     }

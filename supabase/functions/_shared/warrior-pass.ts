@@ -112,7 +112,7 @@ export function deliveryFee(prices: Prices, method: DeliveryMethod): number | nu
 
 // ---------- Kit stock ----------
 
-/** Parses app_settings.kits_in_stock. Null means stock is not tracked (never blocks a sale). */
+/** Parses a stock setting (kits_in_stock, book_copies_in_stock). Null means stock is not tracked (never blocks a sale). */
 export function parseStock(value: unknown): number | null {
   return isCount(value) ? value : null
 }
@@ -126,6 +126,23 @@ export function hasKitStock(stock: number | null, kits: number): boolean {
 export function stockAfterSale(stock: number | null, kits: number): number | null {
   return stock === null ? null : Math.max(0, stock - Math.max(0, kits))
 }
+
+/** True when a printed book can be sold with the current stock. Same rule as kits: null means not tracked. */
+export function hasBookStock(stock: number | null, copies = 1): boolean {
+  return hasKitStock(stock, copies)
+}
+
+/** How a paid book order is fulfilled. Mirrors the book branch of public.fulfill_warrior_pass_order. */
+export function bookFulfilment(order: { kind: string; metadata?: { book_format?: unknown } | null }): { shipment: boolean; pdfEntitlement: boolean; copiesOffStock: number } {
+  if (order.kind !== 'book') return { shipment: false, pdfEntitlement: false, copiesOffStock: 0 }
+  // New orders are printed copies: a parcel and one copy off stock, never the PDF.
+  if (order.metadata?.book_format === 'print') return { shipment: true, pdfEntitlement: false, copiesOffStock: 1 }
+  // Older PDF orders (made before the printed book) keep unlocking the PDF.
+  return { shipment: false, pdfEntitlement: true, copiesOffStock: 0 }
+}
+
+/** Label of a printed book parcel in the admin packing list. */
+export const BOOK_PARCEL_LABEL = "Printed book: Kiki's Armour of God"
 
 export const LOW_STOCK_THRESHOLD = 10
 
@@ -144,7 +161,7 @@ export interface CheckoutInput {
   includedKitChildId?: string | null
   /** Children who get an Armour Kit in this checkout. */
   extraKitChildIds: string[]
-  /** Needed when the checkout has at least one Armour Kit. */
+  /** Needed when the checkout has something to post: an Armour Kit or the printed book. */
   deliveryMethod?: DeliveryMethod | null
 }
 
@@ -154,8 +171,10 @@ export interface CheckoutContext {
   hasActivePass: boolean
   ownedChildIds: string[]
   childrenWithKits: string[]
-  /** Optional so older callers keep working; only used for book orders. */
+  /** No longer used: the printed book can be bought again. Kept so older callers keep working. */
   hasBook?: boolean
+  /** Printed book copies in stock. Null or missing means stock is not tracked. */
+  bookCopiesInStock?: number | null
   /** Kits in stock. Null or missing means stock is not tracked. */
   kitsInStock?: number | null
 }
@@ -166,12 +185,14 @@ export interface PriceLine {
   amount_cents: number
   /** Only on delivery lines. */
   method?: DeliveryMethod
+  /** Only on book lines: 'print' is the posted printed copy. Missing means an older PDF order. */
+  format?: 'print'
 }
 
 export type CheckoutError =
   | 'prices_unavailable' | 'invalid_kind' | 'already_has_pass'
   | 'pass_required' | 'invalid_child' | 'kit_exists' | 'duplicate_child' | 'empty_order'
-  | 'book_not_available' | 'already_has_book' | 'kits_sold_out' | 'delivery_required' | 'delivery_unavailable'
+  | 'book_not_available' | 'already_has_book' | 'book_sold_out' | 'kits_sold_out' | 'delivery_required' | 'delivery_unavailable'
 
 export type CheckoutResult =
   | {
@@ -193,6 +214,8 @@ export type CheckoutResult =
  * Server-side price and eligibility check. The client never computes prices.
  * The pass covers lessons only. Armour Kits are kit_cents per child plus ONE delivery
  * fee per checkout, and need a pass (already active, or bought in the same checkout).
+ * The book is one printed copy per order, posted, so it needs stock and a delivery method;
+ * a family may order it again.
  */
 export function computeCheckout(input: CheckoutInput, ctx: CheckoutContext): CheckoutResult {
   if (!ctx.prices) return { ok: false, error: 'prices_unavailable' }
@@ -202,11 +225,18 @@ export function computeCheckout(input: CheckoutInput, ctx: CheckoutContext): Che
   if (input.kind === 'book') {
     if (prices.book_cents === null) return { ok: false, error: 'book_not_available' }
     if (input.extraKitChildIds.length) return { ok: false, error: 'invalid_kind' }
-    if (ctx.hasBook) return { ok: false, error: 'already_has_book' }
+    if (!hasBookStock(ctx.bookCopiesInStock ?? null)) return { ok: false, error: 'book_sold_out' }
+    if (input.deliveryMethod !== 'door' && input.deliveryMethod !== 'locker') return { ok: false, error: 'delivery_required' }
+    const bookFee = deliveryFee(prices, input.deliveryMethod)
+    if (bookFee === null) return { ok: false, error: 'delivery_unavailable' }
     return {
-      ok: true, kind: 'book', amount_cents: prices.book_cents, currency: prices.currency, launch: false,
-      included_kit_child_id: null, extra_kit_child_ids: [], delivery_method: null, delivery_cents: 0,
-      lines: [{ type: 'book', child_id: null, amount_cents: prices.book_cents }],
+      ok: true, kind: 'book', amount_cents: prices.book_cents + bookFee, currency: prices.currency, launch: false,
+      included_kit_child_id: null, extra_kit_child_ids: [], delivery_method: input.deliveryMethod, delivery_cents: bookFee,
+      lines: [
+        { type: 'book', child_id: null, amount_cents: prices.book_cents, format: 'print' },
+        // A free delivery line (0) is kept so the order and receipt record the method and say "Free delivery".
+        { type: 'delivery', child_id: null, amount_cents: bookFee, method: input.deliveryMethod },
+      ],
     }
   }
   const owned = new Set(ctx.ownedChildIds)
@@ -283,9 +313,9 @@ export function lineAmountLabel(line: { type: string; amount_cents: number }): s
 }
 
 /** Receipt and checkout label for one price line. */
-export function lineLabel(line: { type: string; method?: string }, childName?: string | null, launch = false): string {
+export function lineLabel(line: { type: string; method?: string; format?: string }, childName?: string | null, launch = false): string {
   if (line.type === 'family_pass') return `Family Warrior Pass${launch ? ' (Founding Family price)' : ''}`
-  if (line.type === 'book') return "Kiki's Armour of God, Premium Edition (PDF)"
+  if (line.type === 'book') return `Kiki's Armour of God, Premium Edition (${line.format === 'print' ? 'printed copy' : 'PDF'})`
   if (line.type === 'delivery') return line.method === 'locker' ? 'Delivery to a Courier Guy locker' : 'Door delivery'
   return `Armour Kit${childName ? ` for ${childName}` : ''}`
 }

@@ -19,6 +19,7 @@ type Settings = {
   support_email: string | null;
   kits_in_stock: number | null;
   pendant_sets_in_stock: number | null;
+  book_copies_in_stock: number | null;
   maintenance_mode: boolean;
 };
 
@@ -54,6 +55,7 @@ const FIELD_LABEL: Record<string, string> = {
   "prices.org_tiers": "Organisation tiers must start at 1 learner, follow on without gaps, and only the last one may have no maximum.",
   kits_in_stock: "Armour Kits in stock must be a whole number, 0 or more.",
   pendant_sets_in_stock: "Pendant sets in stock must be a whole number, 0 or more.",
+  book_copies_in_stock: "Printed books in stock must be a whole number, 0 or more.",
   receipt_business_name: "The business name must be 2 to 80 characters.",
   support_email: "The support email does not look like an email address.",
   "prices.book_cents": "The book price must be more than R0, or left empty.",
@@ -71,7 +73,7 @@ export default function SettingsTab() {
   const [free, setFree] = useState<string[]>([]);
   const [price, setPrice] = useState({ family: "", launch: "", kit: "", book: "", limit: "", locker: "", door: "" });
   const [tiers, setTiers] = useState<TierRow[]>([]);
-  const [stock, setStock] = useState({ kits: "", pendants: "" });
+  const [stock, setStock] = useState({ kits: "", pendants: "", books: "" });
   const [business, setBusiness] = useState("");
   const [support, setSupport] = useState("");
   const [bookPath, setBookPath] = useState("");
@@ -98,7 +100,7 @@ export default function SettingsTab() {
     setTiers(Array.isArray(p.org_tiers) ? p.org_tiers.map((t: any) => ({
       min: typeof t?.min === "number" ? String(t.min) : "", max: typeof t?.max === "number" ? String(t.max) : "", price: toRands(t?.cents),
     })) : []);
-    setStock({ kits: s.kits_in_stock === null ? "" : String(s.kits_in_stock), pendants: s.pendant_sets_in_stock === null ? "" : String(s.pendant_sets_in_stock) });
+    setStock({ kits: s.kits_in_stock === null ? "" : String(s.kits_in_stock), pendants: s.pendant_sets_in_stock === null ? "" : String(s.pendant_sets_in_stock), books: s.book_copies_in_stock === null || s.book_copies_in_stock === undefined ? "" : String(s.book_copies_in_stock) });
     setBusiness(s.receipt_business_name ?? "");
     setSupport(s.support_email ?? "");
     setBookPath(s.library_book_path ?? "");
@@ -129,6 +131,7 @@ export default function SettingsTab() {
     // Stock is sent only when changed here, so kits sold since this page loaded are never put back.
     if (stock.kits !== (loaded?.kits_in_stock === null ? "" : String(loaded?.kits_in_stock))) settings.kits_in_stock = stockNum(stock.kits);
     if (stock.pendants !== (loaded?.pendant_sets_in_stock === null ? "" : String(loaded?.pendant_sets_in_stock))) settings.pendant_sets_in_stock = stockNum(stock.pendants);
+    if (stock.books !== (loaded?.book_copies_in_stock === null || loaded?.book_copies_in_stock === undefined ? "" : String(loaded?.book_copies_in_stock))) settings.book_copies_in_stock = stockNum(stock.books);
     const r = await call<{ changed: string[] }>({ action: "update_settings", settings });
     setSaving(false);
     if (!r.ok) { setSaveMsg(FIELD_LABEL[(r.data as any)?.field] ?? r.message); return; }
@@ -219,7 +222,7 @@ export default function SettingsTab() {
           <PriceField label="Armour Kit, per child (R)" value={price.kit} onChange={(v) => setPrice({ ...price, kit: v })} />
           <PriceField label="Locker delivery per parcel (R), 0 means free" value={price.locker} onChange={(v) => setPrice({ ...price, locker: v })} />
           <PriceField label="Door delivery per parcel (R), 0 means free" value={price.door} onChange={(v) => setPrice({ ...price, door: v })} />
-          <PriceField label="Book price (R), empty means not for sale" value={price.book} onChange={(v) => setPrice({ ...price, book: v })} />
+          <PriceField label="Printed book price (R), empty means not for sale" value={price.book} onChange={(v) => setPrice({ ...price, book: v })} />
         </div>
         <p className="font-body text-xs text-charcoal/60 mt-3">The Warrior Pass covers lessons only. Armour Kits are bought per child, plus one delivery fee per order. Enter 0 for free delivery. Leave a delivery fee empty to switch that delivery option off.</p>
 
@@ -242,11 +245,12 @@ export default function SettingsTab() {
 
       <div className={cardCls}>
         <h3 className={h3Cls}>Stock</h3>
-        <div className="grid sm:grid-cols-2 gap-3 font-body text-sm text-charcoal">
+        <div className="grid sm:grid-cols-3 gap-3 font-body text-sm text-charcoal">
           <StockField label="Armour Kits in stock" value={stock.kits} onChange={(v) => setStock({ ...stock, kits: v })} />
           <StockField label="Bonus pendant sets in stock" value={stock.pendants} onChange={(v) => setStock({ ...stock, pendants: v })} />
+          <StockField label="Printed books in stock" value={stock.books} onChange={(v) => setStock({ ...stock, books: v })} />
         </div>
-        <p className="font-body text-xs text-charcoal/60 mt-3">Kits come off stock automatically when an order is paid. When there are not enough kits, parents see that kits are sold out, but can still buy the Warrior Pass.</p>
+        <p className="font-body text-xs text-charcoal/60 mt-3">Kits come off stock automatically when an order is paid. When there are not enough kits, parents see that kits are sold out, but can still buy the Warrior Pass. Printed books come off stock the same way, one copy per paid order; at 0 the book shows as sold out and cannot be bought.</p>
       </div>
 
       <div className={cardCls}>
@@ -264,7 +268,7 @@ export default function SettingsTab() {
       </div>
 
       <div className={cardCls}>
-        <h3 className={h3Cls}>Family library book</h3>
+        <h3 className={h3Cls}>Book PDF (families who bought the PDF)</h3>
         <label className="block font-body text-sm text-charcoal">
           <span className="block font-display uppercase text-xs tracking-widest text-charcoal/60 mb-1">Book file path</span>
           <input className={field} placeholder="books/kikis-armour-of-god.pdf" value={bookPath} onChange={(e) => setBookPath(e.target.value)} />

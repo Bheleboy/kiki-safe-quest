@@ -49,7 +49,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup?.(); cleanup = null; });
 
-describe("book page direct PDF option", () => {
+describe("book page printed book offer", () => {
   it("renders nothing new with the switch off for a non-admin", async () => {
     const c = await render();
     expect(c.textContent).toBe("");
@@ -65,27 +65,27 @@ describe("book page direct PDF option", () => {
     state.authValue = { user: null, session: null, profile: null };
     state.publicPaywall = true;
     const c = await render();
-    expect(c.textContent).toContain("Get the printable PDF from Kiki Warrior");
+    expect(c.textContent).toContain("Get the printed book from Kiki Warrior");
     expect(c.textContent).toContain("R125");
-    const btn = Array.from(c.querySelectorAll("button")).find((b) => b.textContent?.includes("Buy and download"))!;
+    const btn = Array.from(c.querySelectorAll("button")).find((b) => b.textContent?.includes("Buy the printed book"))!;
     act(() => { btn.click(); });
     expect(readAuthReturn()).toBe("/parent#family-library-buy");
     expect(c.querySelector("[data-path]")?.getAttribute("data-path")).toBe("/auth");
   });
 
-  it("shows the R125 option and Buy and download for an admin in preview", async () => {
+  it("shows the R125 offer and Buy the printed book for an admin in preview", async () => {
     state.isPreview = true;
     state.authValue = { ...state.authValue, profile: { is_admin: true } };
     const c = await render();
-    expect(c.textContent).toContain("Get the printable PDF from Kiki Warrior");
+    expect(c.textContent).toContain("Get the printed book from Kiki Warrior");
     expect(c.textContent).toContain("R125");
-    expect(c.textContent).toContain("Buy and download");
+    expect(c.textContent).toContain("Buy the printed book");
   });
 
   it("shows when the Warrior Pass is live", async () => {
     state.paywallActive = true;
     const c = await render();
-    expect(c.textContent).toContain("Buy and download");
+    expect(c.textContent).toContain("Buy the printed book");
   });
 
   it("shows nothing new when the book has no price", async () => {
@@ -95,12 +95,12 @@ describe("book page direct PDF option", () => {
     expect(c.textContent).toBe("");
   });
 
-  it("reads Download your copy when the family owns the book", async () => {
+  it("offers the printed book again to a family that already owns the PDF", async () => {
     state.paywallActive = true;
     state.owned = true;
     const c = await render();
-    expect(c.textContent).toContain("Download your copy");
-    expect(c.textContent).not.toContain("Buy and download");
-    expect(c.textContent).not.toContain("R125");
+    expect(c.textContent).toContain("Buy the printed book");
+    expect(c.textContent).toContain("R125");
+    expect(c.textContent).not.toMatch(/download/i);
   });
 });

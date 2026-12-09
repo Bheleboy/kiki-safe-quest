@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Gift } from "lucide-react";
-import { PENDING_SHIPMENT_STATUSES, SHIPPABLE_STATUSES, pendingShipmentsCsv, type OrgShipmentRow, type RewardRow } from "../../../../supabase/functions/_shared/warrior-admin";
+import { PENDING_SHIPMENT_STATUSES, SHIPPABLE_STATUSES, REFUND_CHECK_LABEL, parcelNeedsRefundCheck, pendingShipmentsCsv, type BookParcelRow, type OrgShipmentRow, type RewardRow } from "../../../../supabase/functions/_shared/warrior-admin";
 import { KIT_STATUS } from "@/lib/warriorPass";
 import { cardCls, downloadCsv, field, fmtDate, h3Cls, pillOutline, pillPrimary, useAdminOrders } from "./adminOrdersApi";
 
@@ -31,6 +31,7 @@ export default function RewardsTab() {
   const { call, ready } = useAdminOrders();
   const [groups, setGroups] = useState<Group[]>([]);
   const [lockedCount, setLockedCount] = useState(0);
+  const [books, setBooks] = useState<BookParcelRow[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [showAll, setShowAll] = useState(false);
@@ -40,7 +41,7 @@ export default function RewardsTab() {
   const load = useCallback(async () => {
     setLoading(true);
     const [r, o] = await Promise.all([
-      call<{ groups: Group[]; locked_count: number }>({ action: "list_rewards" }),
+      call<{ groups: Group[]; locked_count: number; books?: BookParcelRow[] }>({ action: "list_rewards" }),
       call<{ rows: OrgShipment[]; kits_in_stock: number | null }>({ action: "list_org_shipments" }),
     ]);
     setLoading(false);
@@ -49,6 +50,7 @@ export default function RewardsTab() {
     setError("");
     setGroups(r.data.groups);
     setLockedCount(r.data.locked_count);
+    setBooks(Array.isArray(r.data.books) ? r.data.books : []);
   }, [call]);
 
   useEffect(() => { if (ready) void load(); }, [ready, load]);
@@ -57,7 +59,7 @@ export default function RewardsTab() {
   const visible = useMemo(() => (showAll ? groups : groups.filter(isOpen)), [groups, showAll]);
   const allItems = groups.flatMap((g) => g.items);
   const orgPending = orgRows.filter((o) => o.status === "draft" || o.status === "packed").length;
-  const pendingCount = allItems.filter((i) => i.shipment_status && PENDING_SHIPMENT_STATUSES.includes(i.shipment_status)).length + orgPending;
+  const pendingCount = allItems.filter((i) => i.shipment_status && PENDING_SHIPMENT_STATUSES.includes(i.shipment_status)).length + orgPending + books.filter((b) => b.shipment_status === "draft").length;
 
   return (
     <div className="space-y-6">
@@ -69,10 +71,12 @@ export default function RewardsTab() {
           <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} className="w-4 h-4" /> Show sent and delivered
         </label>
         <button type="button" className={pillOutline} disabled={pendingCount === 0}
-          onClick={() => downloadCsv(`kiki-parcels-${new Date().toISOString().slice(0, 10)}.csv`, pendingShipmentsCsv(allItems, orgRows))}>
+          onClick={() => downloadCsv(`kiki-parcels-${new Date().toISOString().slice(0, 10)}.csv`, pendingShipmentsCsv([...allItems, ...books], orgRows))}>
           Export parcels to pack
         </button>
       </div>
+
+      <BookParcels rows={books} showAll={showAll} onChanged={load} />
 
       <OrgDeliveries rows={orgRows} stock={orgStock} showAll={showAll} onChanged={load} />
 
@@ -130,7 +134,7 @@ function GroupCard({ group, onDone }: { group: Group; onDone: () => void }) {
               {i.shipment_status ? SHIPMENT_LABEL[i.shipment_status] ?? i.shipment_status : KIT_STATUS[i.kit_status] ?? i.kit_status}
               {i.earned_at && <span className="block text-xs text-charcoal/50">Earned {fmtDate(i.earned_at)}</span>}
               {i.waybill && <span className="block text-xs text-charcoal/50">{i.courier} {i.waybill}</span>}
-              {i.order_status === "refunded" && <span className="block text-xs text-destructive font-bold">Order refunded, check before sending</span>}
+              {parcelNeedsRefundCheck(i) && <span className="block text-xs text-destructive font-bold">{REFUND_CHECK_LABEL}</span>}
             </span>
           </li>
         ))}
@@ -244,6 +248,74 @@ function BonusPanel({ onChanged }: { onChanged: () => void }) {
       )}
       {msg && <p className="font-body text-sm text-charcoal/80 mt-2">{msg}</p>}
     </section>
+  );
+}
+
+const BOOK_STATUS: Record<string, string> = { draft: "To pack", in_transit: "Sent", delivered: "Delivered" };
+
+/** Printed book parcels: one per paid book order. Each book is its own line item. */
+function BookParcels({ rows, showAll, onChanged }: { rows: BookParcelRow[]; showAll: boolean; onChanged: () => void }) {
+  const visible = showAll ? rows : rows.filter((b) => b.shipment_status === "draft");
+  return (
+    <section className={cardCls}>
+      <h3 className={h3Cls}>Printed books</h3>
+      {visible.length === 0 ? (
+        <p className="font-body text-sm text-charcoal/70">No printed books to send.</p>
+      ) : (
+        <ul className="space-y-3">{visible.map((b) => <BookCard key={b.book_shipment_id} b={b} onChanged={onChanged} />)}</ul>
+      )}
+    </section>
+  );
+}
+
+function BookCard({ b, onChanged }: { b: BookParcelRow; onChanged: () => void }) {
+  const { call } = useAdminOrders();
+  const [courier, setCourier] = useState("The Courier Guy");
+  const [waybill, setWaybill] = useState("");
+  const [tracking, setTracking] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const run = async (action: string, extra: Record<string, unknown> = {}) => {
+    setBusy(true); setMsg("");
+    const r = await call({ action, id: b.book_shipment_id, ...extra });
+    setBusy(false);
+    if (!r.ok) { setMsg(r.message); return; }
+    onChanged();
+  };
+  const address = b.delivery_method === "locker"
+    ? b.delivery_point
+    : [b.address_line1, b.address_line2, b.suburb, b.city, b.province, b.postal_code].filter(Boolean).join(", ");
+  return (
+    <li className="rounded-xl border border-primary/15 px-4 py-3 font-body text-sm space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-start gap-2">
+        <div className="flex-1 min-w-0">
+          <p className="text-charcoal font-medium">{b.child_name}</p>
+          <p className="text-xs text-charcoal/60 break-all">{b.parent_name || "Family"}, {b.parent_email}. Order {b.order_reference}, paid {fmtDate(b.created_at)}</p>
+        </div>
+        <div className="sm:text-right">
+          <p className="text-charcoal/80">{BOOK_STATUS[b.shipment_status ?? ""] ?? b.shipment_status}</p>
+          {b.waybill && <p className="text-xs text-charcoal/50">{b.courier} {b.waybill}</p>}
+          {parcelNeedsRefundCheck(b) && <p className="text-xs text-destructive font-bold">{REFUND_CHECK_LABEL}</p>}
+        </div>
+      </div>
+      <div className="text-charcoal/80 break-words">
+        <p className="font-display uppercase text-[11px] tracking-widest text-charcoal/60">{b.delivery_method === "locker" ? "Courier Guy locker" : "Delivery address"}</p>
+        <p>{b.recipient_name}{b.phone ? `, ${b.phone}` : ""}</p>
+        <p>{address || "No delivery details yet"}</p>
+      </div>
+      {b.shipment_status === "draft" && (
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <input className={field} aria-label="Courier" placeholder="Courier" value={courier} onChange={(e) => setCourier(e.target.value)} />
+          <input className={field} aria-label="Waybill number" placeholder="Waybill number" value={waybill} onChange={(e) => setWaybill(e.target.value)} />
+          <input className={field} aria-label="Tracking link" placeholder="https://tracking link" value={tracking} onChange={(e) => setTracking(e.target.value)} />
+          <button type="button" className={pillPrimary} disabled={busy || !courier || !waybill} onClick={() => run("book_mark_sent", { courier, waybill, tracking_url: tracking || null })}>{busy ? "Saving..." : "Mark sent"}</button>
+        </div>
+      )}
+      {b.shipment_status === "in_transit" && (
+        <button type="button" className={pillOutline} disabled={busy} onClick={() => run("book_mark_delivered")}>Mark delivered</button>
+      )}
+      {msg && <p className="text-sm text-destructive">{msg}</p>}
+    </li>
   );
 }
 

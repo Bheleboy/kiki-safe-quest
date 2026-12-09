@@ -1,6 +1,7 @@
 // Warrior Pass admin and bulk code helpers. Pure, no Deno or Node APIs beyond Web Crypto,
 // so the same file runs in edge functions and in the app's Vitest suite.
-import { COURSE_STRUCTURE, streamLessonIds } from './warrior-rewards.ts'
+import { COURSE_STRUCTURE, deliveryPointText, streamLessonIds } from './warrior-rewards.ts'
+import { BOOK_PARCEL_LABEL } from './warrior-pass.ts'
 
 // ---------- Bulk codes ----------
 
@@ -213,6 +214,7 @@ export interface EditableSettings {
   /** Only present when the admin changed it, so a stale form never overwrites a sale. */
   kits_in_stock?: number
   pendant_sets_in_stock?: number
+  book_copies_in_stock?: number
 }
 
 const posInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0
@@ -313,7 +315,7 @@ export function validateSettings(input: any): { ok: true; value: EditableSetting
     receipt_business_name: name,
     support_email: support,
   }
-  for (const k of ['kits_in_stock', 'pendant_sets_in_stock'] as const) {
+  for (const k of ['kits_in_stock', 'pendant_sets_in_stock', 'book_copies_in_stock'] as const) {
     if (input[k] === undefined) continue
     if (!countInt(input[k])) return { ok: false, error: 'invalid_stock', field: k }
     value[k] = input[k]
@@ -430,6 +432,80 @@ export function orgPackingRows(rows: OrgShipmentRow[]): RewardRow[] {
     shipment_status: r.status, kit_status: r.status, bonus_pendants: r.pendant_sets, quantity: r.quantity,
   }))
 }
+
+// ---------- Printed book parcels ----------
+
+export interface BookShipmentInput {
+  id: string
+  order_id: string
+  user_id: string
+  status: string
+  recipient_name: string | null
+  phone: string | null
+  delivery_method: string | null
+  locker_code: string | null
+  address_line1: string | null
+  address_line2: string | null
+  suburb: string | null
+  city: string | null
+  province: string | null
+  postal_code: string | null
+  courier: string | null
+  waybill: string | null
+  tracking_url: string | null
+  shipped_at: string | null
+  delivered_at: string | null
+  created_at: string | null
+}
+
+export type BookParcelRow = RewardRow & {
+  book_shipment_id: string
+  order_id: string
+  order_reference: string
+  /** Status of the order that paid for this book. 'refunded' means: check before sending. */
+  order_status: string | null
+  delivery_point: string | null
+  courier: string | null
+  waybill: string | null
+  tracking_url: string | null
+  shipped_at: string | null
+  delivered_at: string | null
+  created_at: string | null
+}
+
+const BOOK_KIT_STATUS: Record<string, string> = { draft: 'ready_to_ship', in_transit: 'shipped', delivered: 'delivered' }
+
+/** One packing line per paid printed book order. The book is always its own line item. */
+export function bookParcelRows(
+  ships: BookShipmentInput[],
+  people: Map<string, { first_name?: string | null; email?: string | null }>,
+  orderStatus: Map<string, string>,
+): BookParcelRow[] {
+  return ships.map((s) => ({
+    group_id: `book-${s.id}`,
+    book_shipment_id: s.id,
+    order_id: s.order_id,
+    order_reference: orderReference(s.order_id),
+    order_status: orderStatus.get(s.order_id) ?? null,
+    parent_name: people.get(s.user_id)?.first_name ?? null,
+    parent_email: people.get(s.user_id)?.email ?? null,
+    child_name: BOOK_PARCEL_LABEL,
+    recipient_name: s.recipient_name, phone: s.phone, delivery_method: s.delivery_method, locker_code: s.locker_code,
+    address_line1: s.address_line1, address_line2: s.address_line2, suburb: s.suburb, city: s.city,
+    province: s.province, postal_code: s.postal_code,
+    delivery_point: deliveryPointText(s),
+    shipment_status: s.status, kit_status: BOOK_KIT_STATUS[s.status] ?? s.status, quantity: 1,
+    courier: s.courier, waybill: s.waybill, tracking_url: s.tracking_url,
+    shipped_at: s.shipped_at, delivered_at: s.delivered_at, created_at: s.created_at,
+  }))
+}
+
+/** A parcel whose order was refunded and that has not been delivered yet: "Order refunded, check before sending". */
+export function parcelNeedsRefundCheck(row: { order_status?: string | null; shipment_status?: string | null; kit_status?: string | null }): boolean {
+  return row.order_status === 'refunded' && row.shipment_status !== 'delivered' && row.kit_status !== 'delivered'
+}
+
+export const REFUND_CHECK_LABEL = 'Order refunded, check before sending'
 
 /** Statuses that still need packing and sending. */
 export const PENDING_SHIPMENT_STATUSES = ['draft', 'submitted', 'booked']

@@ -27,6 +27,7 @@ export default function PassReturn() {
   const [status, setStatus] = useState<Status>("checking");
   const [kind, setKind] = useState<string | null>(null);
   const [withKits, setWithKits] = useState(false);
+  const [printedBook, setPrintedBook] = useState(false);
   const [business, setBusiness] = useState("Boss Moves Media");
   const backPath = readPassReturnPath();
 
@@ -38,12 +39,13 @@ export default function PassReturn() {
     const started = Date.now();
     const check = async () => {
       if (stopped) return;
-      const { data, error } = await supabase.from("orders").select("status, kind, extra_kit_child_ids").eq("id", orderId).maybeSingle();
+      const { data, error } = await supabase.from("orders").select("status, kind, extra_kit_child_ids, metadata").eq("id", orderId).maybeSingle();
       if (stopped) return;
       if (!error && !data) { setStatus("missing"); return; }
       const s = data?.status;
       if (data?.kind) setKind(data.kind);
       if (Array.isArray(data?.extra_kit_child_ids)) setWithKits(data.extra_kit_child_ids.length > 0);
+      setPrintedBook((data?.metadata as { book_format?: unknown } | null)?.book_format === "print");
       if (s === "paid") { setStatus("paid"); notifyCourseAccessChanged(); return; }
       if (s === "failed" || s === "cancelled" || state === "cancelled" || state === "failed") { setStatus("stopped"); return; }
       if (Date.now() - started >= MAX_MS) { setStatus("slow"); return; }
@@ -62,7 +64,9 @@ export default function PassReturn() {
 
   const content = {
     checking: { title: "Confirming your payment", text: "This usually takes a few seconds. Please keep this page open." },
-    paid: kind === "book"
+    paid: kind === "book" && printedBook
+      ? { title: "Printed book ordered", text: "Thank you. Your printed copy of Kiki's Armour of God, Premium Edition will be posted to the delivery details you gave us. We will email you the tracking details when it is sent. A receipt is on its way to your email." }
+      : kind === "book"
       ? { title: "Family library unlocked", text: "Thank you. Kiki's Armour of God, Premium Edition is ready to download in the Family library on your parent dashboard. A receipt is on its way to your email." }
       : kind === "extra_kit"
         ? { title: "Armour Kit confirmed", text: "Thank you. Each Armour Kit is posted when that child finishes the course. A receipt is on its way to your email." }
