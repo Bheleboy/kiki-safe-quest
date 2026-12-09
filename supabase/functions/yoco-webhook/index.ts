@@ -78,6 +78,12 @@ async function handleSucceeded(event: any) {
     })
     return
   }
+  // A refunded order is settled: a late or repeated payment event must never reopen it.
+  if (order.status === 'refunded') {
+    console.error('yoco webhook: payment event for a refunded order ignored', order.id)
+    logEvent({ user_id: order.user_id, event_type: 'payment_after_refund_ignored', details: { order_id: order.id, event_id: event?.id } })
+    return
+  }
   const paymentId = typeof p.id === 'string' ? p.id : null
   const { data: newlyPaid, error } = await admin.rpc('fulfill_warrior_pass_order', { _order_id: order.id, _payment_id: paymentId })
   if (error) throw error
