@@ -22,9 +22,10 @@ export default function PricingDelivery() {
   const book = price(p?.book_cents);
   // Both delivery options cost nothing: say so instead of talking about a fee.
   const freeDelivery = deliveryIsFree(p);
-  const deliveryWords = freeDelivery ? "free delivery" : "plus delivery";
+  // Until the prices have loaded, say nothing about a delivery fee rather than something that may be wrong.
+  const deliveryWords = !p ? "" : freeDelivery ? ", free delivery" : ", plus delivery";
   // The book line says "(launching soon)" until the public paywall switch is on.
-  const bookSoon = settings?.paywall_enabled !== true;
+  const bookSoon = !!settings && settings.paywall_enabled !== true;
   const seller = settings?.receipt_business_name ?? null;
   const support = settings?.support_email ?? DEFAULT_SUPPORT_EMAIL;
   const mail = <a href={`mailto:${support}`} className="text-primary hover:underline font-semibold">{support}</a>;
@@ -50,7 +51,7 @@ export default function PricingDelivery() {
                 <p>Every lesson for every child in your family, paid once.{founding ? ` Founding Family price ${founding}${limit ? ` for the first ${limit} families` : ""}.` : ""}</p>
               </li>
               <li className="rounded-2xl border border-primary/15 bg-card p-4">
-                <p className="font-display text-base font-bold text-charcoal uppercase tracking-wide">Armour Kit{kit ? `: ${kit} per child, ${deliveryWords}` : `, per child, ${deliveryWords}`}</p>
+                <p className="font-display text-base font-bold text-charcoal uppercase tracking-wide">Armour Kit{kit ? `: ${kit} per child${deliveryWords}` : `, per child${deliveryWords}`}</p>
                 <p>A real Armour of God coin and wristband, posted when your child finishes the course. Armour Kits are for families with the Warrior Pass.</p>
               </li>
               <li className="rounded-2xl border border-primary/15 bg-card p-4">
@@ -69,7 +70,7 @@ export default function PricingDelivery() {
             <ul className="list-disc pl-6 space-y-1.5">
               <li>Armour Kits are delivered in South Africa by The Courier Guy, to your door or to a Courier Guy locker.</li>
               <li>Each kit is posted when that child finishes the course. Brothers and sisters who finish close together share one parcel.</li>
-              <li>{freeDelivery ? "Delivery is free. You pay no delivery fee for Armour Kits." : "The delivery fee is shown at checkout before you pay, and is charged once per order."}</li>
+              {p && <li>{freeDelivery ? "Delivery is free. You pay no delivery fee for Armour Kits." : "The delivery fee is shown at checkout before you pay, and is charged once per order."}</li>}
               <li>We email you a tracking link when the kit is on its way.</li>
             </ul>
           </section>
