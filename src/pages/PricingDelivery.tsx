@@ -24,8 +24,6 @@ export default function PricingDelivery() {
   const freeDelivery = deliveryIsFree(p);
   // Until the prices have loaded, say nothing about a delivery fee rather than something that may be wrong.
   const deliveryWords = !p ? "" : freeDelivery ? ", free delivery" : ", plus delivery";
-  // The book line says "(launching soon)" until the public paywall switch is on.
-  const bookSoon = !!settings && settings.paywall_enabled !== true;
   const seller = settings?.receipt_business_name ?? null;
   const support = settings?.support_email ?? DEFAULT_SUPPORT_EMAIL;
   const mail = <a href={`mailto:${support}`} className="text-primary hover:underline font-semibold">{support}</a>;
@@ -55,7 +53,7 @@ export default function PricingDelivery() {
                 <p>A real Armour of God coin and wristband, posted when your child finishes the course. Armour Kits are for families with the Warrior Pass.</p>
               </li>
               <li className="rounded-2xl border border-primary/15 bg-card p-4">
-                <p className="font-display text-base font-bold text-charcoal uppercase tracking-wide">Kiki's Armour of God, Premium Edition PDF{book ? `: ${book}` : ""}{bookSoon ? " (launching soon)" : ""}</p>
+                <p className="font-display text-base font-bold text-charcoal uppercase tracking-wide">Kiki's Armour of God, Premium Edition PDF{book ? `: ${book}` : ""}</p>
                 <p>Printable PDF, instant download. One purchase covers every child in your family.</p>
               </li>
               <li className="rounded-2xl border border-primary/15 bg-card p-4">

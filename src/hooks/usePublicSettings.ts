@@ -25,6 +25,17 @@ export function fetchPublicSettings(maxAgeMs = 60_000): Promise<PublicSiteSettin
   return inflight;
 }
 
+/**
+ * Build-time only: reads the settings once so the prerendered pages carry the live prices.
+ * Maintenance mode is never baked into the static pages; the browser checks it on load.
+ */
+export async function preloadPublicSettingsForPrerender(): Promise<boolean> {
+  cached = null;
+  const value = await fetchPublicSettings(0);
+  cached = { at: Date.now(), value: value ? { ...value, maintenance_mode: false } : null };
+  return !!value;
+}
+
 /** Public settings for every visitor. `settings` is null while loading or when it could not be read. */
 export function usePublicSettings(opts: { refreshMs?: number } = {}) {
   const [settings, setSettings] = useState<PublicSiteSettings | null>(cached?.value ?? null);

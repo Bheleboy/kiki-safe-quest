@@ -13,7 +13,7 @@ import { saveAuthReturn } from "@/lib/authReturn";
 /** The family library purchase on /parent opens its parent PIN prompt for this hash. */
 export const FAMILY_LIBRARY_BUY_PATH = "/parent#family-library-buy";
 
-export interface BookDirectOption { visible: boolean; owned: boolean; bookCents: number | null }
+export interface BookDirectOption { visible: boolean; owned: boolean; bookCents: number | null; loading?: boolean }
 
 /**
  * Whether the direct printable PDF option shows on the public book page: only when the
@@ -23,7 +23,7 @@ export interface BookDirectOption { visible: boolean; owned: boolean; bookCents:
 export function useBookDirectOption(): BookDirectOption {
   const { user, profile } = useAuth();
   const access = useCourseAccess(user?.id, profile?.is_admin);
-  const { settings } = usePublicSettings();
+  const { settings, loaded } = usePublicSettings();
   const [owned, setOwned] = useState(false);
 
   const bookCents = settings?.prices?.book_cents;
@@ -38,7 +38,8 @@ export function useBookDirectOption(): BookDirectOption {
     return () => { cancelled = true; };
   }, [user, visible]);
 
-  return { visible, owned, bookCents: visible ? (bookCents as number) : null };
+  // Still reading the settings: the page shows the buy card in a loading state, never a placeholder.
+  return { visible, owned, bookCents: visible ? (bookCents as number) : null, loading: !loaded && !visible };
 }
 
 /**
@@ -48,7 +49,8 @@ export function useBookDirectOption(): BookDirectOption {
 export function BookDirectDownload({ option }: { option: BookDirectOption }) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { visible, owned, bookCents } = option;
+  const { visible, owned, bookCents, loading } = option;
+  if (loading) return <BookDirectLoading />;
   if (!visible || bookCents === null) return null;
 
   const go = () => (user
@@ -67,6 +69,25 @@ export function BookDirectDownload({ option }: { option: BookDirectOption }) {
       </p>
       <Button variant="ghost" onClick={go} className="w-full touch-target btn-copper adventure-button py-3 text-sm uppercase tracking-widest">
         {owned ? <><Download className="w-4 h-4 mr-2" />Download your copy</> : <><Lock className="w-4 h-4 mr-2" />Buy and download</>}
+      </Button>
+    </div>
+  );
+}
+
+/** The buy card while the price is still loading: same frame and copy, no price yet, button waiting. */
+function BookDirectLoading() {
+  return (
+    <div className="card-kiki space-y-3" aria-busy="true">
+      <Eyebrow>From Kiki Warrior</Eyebrow>
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="font-display text-base font-bold text-charcoal uppercase tracking-wide">Get the printable PDF from Kiki Warrior</h2>
+        <span className="h-8 w-16 shrink-0 rounded-lg bg-charcoal/10 animate-pulse" aria-hidden="true" />
+      </div>
+      <p className="font-body text-sm text-charcoal/70 leading-relaxed">
+        Instant download. One purchase covers every child in your family. Print the activity pages at home.
+      </p>
+      <Button variant="ghost" disabled className="w-full touch-target btn-copper adventure-button py-3 text-sm uppercase tracking-widest disabled:opacity-60">
+        <Lock className="w-4 h-4 mr-2" />Buy and download
       </Button>
     </div>
   );

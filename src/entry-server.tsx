@@ -4,6 +4,7 @@ import { HelmetProvider, type HelmetServerState } from "react-helmet-async";
 import App from "./App";
 
 export { publicRoutes, SITE_URL } from "./data/routes";
+export { preloadPublicSettingsForPrerender } from "./hooks/usePublicSettings";
 
 /** Renders a public route to static HTML for search engines and AI crawlers. */
 export function render(path: string) {

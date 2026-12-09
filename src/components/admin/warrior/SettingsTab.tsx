@@ -219,7 +219,7 @@ export default function SettingsTab() {
           <PriceField label="Armour Kit, per child (R)" value={price.kit} onChange={(v) => setPrice({ ...price, kit: v })} />
           <PriceField label="Locker delivery per parcel (R), 0 means free" value={price.locker} onChange={(v) => setPrice({ ...price, locker: v })} />
           <PriceField label="Door delivery per parcel (R), 0 means free" value={price.door} onChange={(v) => setPrice({ ...price, door: v })} />
-          <PriceField label="Book price (R), empty means coming soon" value={price.book} onChange={(v) => setPrice({ ...price, book: v })} />
+          <PriceField label="Book price (R), empty means not for sale" value={price.book} onChange={(v) => setPrice({ ...price, book: v })} />
         </div>
         <p className="font-body text-xs text-charcoal/60 mt-3">The Warrior Pass covers lessons only. Armour Kits are bought per child, plus one delivery fee per order. Enter 0 for free delivery. Leave a delivery fee empty to switch that delivery option off.</p>
 

@@ -17,7 +17,14 @@ const storage = {
 globalThis.localStorage ??= storage;
 globalThis.sessionStorage ??= storage;
 
-const { render, publicRoutes, SITE_URL } = await import(pathToFileURL(resolve("dist-ssr/entry-server.js")).href);
+const { render, publicRoutes, SITE_URL, preloadPublicSettingsForPrerender } = await import(pathToFileURL(resolve("dist-ssr/entry-server.js")).href);
+// Read the public prices once so the static pages show the live offer. If this fails the pages
+// render their neutral loading state and the browser fills the prices in on load.
+const pricesLoaded = await Promise.race([
+  preloadPublicSettingsForPrerender().catch(() => false),
+  new Promise((r) => setTimeout(() => r(false), 15000)),
+]);
+console.log(pricesLoaded ? "Public prices loaded for prerender." : "Public prices not available; prerendering the loading state.");
 const template = await readFile("dist/index.html", "utf8");
 
 async function writePage(path, file) {
@@ -41,3 +48,4 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://w
   .join("\n")}\n</urlset>\n`;
 await writeFile("dist/sitemap.xml", sitemap);
 console.log(`Prerendered ${publicRoutes.length} public pages plus 404; generated sitemap.`);
+process.exit(0);

@@ -9,13 +9,12 @@ import { useCourseAccess } from "@/hooks/useCourseAccess";
 import { usePurchaseLock } from "@/components/security/usePurchaseLock";
 import { supabase } from "@/integrations/supabase/client";
 import { BOOK_STORES, BOOK_TITLE, SHOW_BOOK_STORE_LINKS } from "@/data/bookStores";
-import { BookLaunchingSoon } from "@/components/book/BookLaunchingSoon";
 import { BookCover } from "@/components/book/BookCover";
 import { checkoutErrorMessage, formatRand, savePassReturnPath } from "@/lib/warriorPass";
 
 /**
  * Parent-only Family library. The direct PDF purchase is offered only when the paywall is on
- * or an admin is previewing, and the book has a price; otherwise the card says "Launching soon".
+ * or an admin is previewing; otherwise the card stays hidden unless the family owns the book.
  * A family that owns the book always gets the download. One purchase covers every child.
  * The price and Buy button only show after a fresh parent PIN (admins too).
  */
@@ -36,7 +35,8 @@ export function FamilyLibraryCard() {
 
   // Same rule as the book page: direct purchase only while payments are live or an admin previews.
   const purchasable = access.paywallActive || access.isPreview;
-  const launchingSoon = owned === false && (!purchasable || (quoted && price === null));
+  // The quote came back without a book price: the book is not for sale at the moment.
+  const notForSale = owned === false && quoted && price === null;
 
   useEffect(() => {
     if (!user) return;
@@ -72,14 +72,16 @@ export function FamilyLibraryCard() {
   // The price and Buy button still only show after the PIN.
   const askedFromBookPage = useRef(false);
   useEffect(() => {
-    if (!purchasable || launchingSoon || owned !== false || location.hash !== "#family-library-buy" || askedFromBookPage.current) return;
+    if (!purchasable || notForSale || owned !== false || location.hash !== "#family-library-buy" || askedFromBookPage.current) return;
     askedFromBookPage.current = true;
     lock.unlock("Enter your parent PIN to see the book price.");
-  }, [purchasable, launchingSoon, owned, location.hash, lock.unlock]);
+  }, [purchasable, notForSale, owned, location.hash, lock.unlock]);
 
   useEffect(() => { if (!lock.unlocked) { setConsent(false); setError(""); } }, [lock.unlocked]);
 
   if (!user || owned === undefined) return null;
+  // Payments off and nothing to download: nothing to show.
+  if (!owned && !purchasable) return null;
 
   async function download() {
     setError("");
@@ -124,7 +126,7 @@ export function FamilyLibraryCard() {
     }
   }
 
-  const comingSoon = (label: string) => (
+  const unavailable = (label: string) => (
     <Button variant="ghost" disabled className="w-full touch-target btn-copper adventure-button py-3 text-sm uppercase tracking-widest disabled:opacity-60">
       <Lock className="w-4 h-4 mr-2" />{label}
     </Button>
@@ -141,7 +143,7 @@ export function FamilyLibraryCard() {
         <div className="w-20 sm:w-24 shrink-0 -rotate-2"><BookCover className="w-full h-auto rounded-lg" /></div>
         <div className="space-y-1 min-w-0">
           <p className="font-display text-sm font-bold text-charcoal uppercase tracking-wide">{BOOK_TITLE}, Premium Edition</p>
-          {!launchingSoon && <p className="font-body text-sm text-charcoal/70">Printable PDF. One purchase covers every child in your family.</p>}
+          <p className="font-body text-sm text-charcoal/70">Printable PDF. One purchase covers every child in your family.</p>
           {owned && <p className="font-body text-xs font-medium text-primary">Your family owns this book</p>}
         </div>
       </div>
@@ -151,14 +153,12 @@ export function FamilyLibraryCard() {
           className="w-full touch-target btn-copper adventure-button py-3 text-sm uppercase tracking-widest disabled:opacity-50">
           <Download className="w-4 h-4 mr-2" />{busy ? "Preparing download..." : "Download"}
         </Button>
-      ) : launchingSoon ? (
-        <BookLaunchingSoon inset />
-      ) : !lock.unlocked ? (
+      ) : notForSale ? unavailable("Not available right now") : !lock.unlocked ? (
         <Button variant="ghost" onClick={() => lock.unlock("Enter your parent PIN to see the book price.")}
           className="w-full touch-target btn-copper adventure-button py-3 text-sm uppercase tracking-widest">
           Unlock as a parent
         </Button>
-      ) : price === null ? comingSoon("Coming soon") : checkoutSoon || !paymentsReady ? comingSoon("Secure checkout opening soon") : (
+      ) : price === null ? unavailable("Not available right now") : checkoutSoon || !paymentsReady ? unavailable("Secure checkout is not available right now") : (
         <div className="space-y-3">
           <label className="flex items-start gap-3 cursor-pointer">
             <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5" />

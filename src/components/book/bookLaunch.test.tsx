@@ -7,7 +7,7 @@ import { mount } from "@/test/mount";
 const state = vi.hoisted(() => {
   const user = { id: "u1" }; const session = { access_token: "t" };
   const values = { parent: { user, session, profile: { is_admin: false } }, admin: { user, session, profile: { is_admin: true } } };
-  return { role: "parent" as "parent" | "admin", paywallActive: false, isPreview: false, publicPaywall: false, owned: false, values };
+  return { role: "parent" as "parent" | "admin", paywallActive: false, isPreview: false, publicPaywall: false, owned: false, settingsLoaded: true, values };
 });
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => state.values[state.role],
@@ -20,7 +20,7 @@ vi.mock("@/hooks/useCourseAccess", () => ({
   notifyCourseAccessChanged: vi.fn(),
 }));
 vi.mock("@/hooks/usePublicSettings", () => ({
-  usePublicSettings: () => ({ settings: { maintenance_mode: false, paywall_enabled: state.publicPaywall, prices: { book_cents: 12500 }, receipt_business_name: null, support_email: null }, loaded: true }),
+  usePublicSettings: () => !state.settingsLoaded ? { settings: null, loaded: false } : ({ settings: { maintenance_mode: false, paywall_enabled: state.publicPaywall, prices: { book_cents: 12500 }, receipt_business_name: null, support_email: null }, loaded: true }),
 }));
 vi.mock("@/components/security/ParentGate", () => ({ useParentPin: () => ({ guard: () => {}, dialog: null }) }));
 vi.mock("@/integrations/supabase/client", () => {
@@ -66,18 +66,27 @@ function expectNoStoreLinks(c: HTMLElement) {
   expect(text).not.toMatch(/Prefer a store|Buy it from a store|Buy Now|Get Your Copy/i);
 }
 
-beforeEach(() => { Object.assign(state, { role: "parent", paywallActive: false, isPreview: false, publicPaywall: false, owned: false }); });
+beforeEach(() => { Object.assign(state, { role: "parent", paywallActive: false, isPreview: false, publicPaywall: false, owned: false, settingsLoaded: true }); });
 afterEach(() => { cleanup?.(); cleanup = null; });
 
 describe("book page with store links switched off", () => {
-  it("shows no store links and the Launching soon card while payments are off for a non-admin", async () => {
+  it("shows no store links, no offer and no launch wording while payments are off for a non-admin", async () => {
     const c = await render(<BookArmourOfGod />);
     expectNoStoreLinks(c);
-    expect(c.textContent).toContain("Launching soon");
-    expect(c.textContent).toContain("Premium Edition");
-    expect(c.textContent).toContain("will be available here as a printable PDF very soon. One purchase covers every child in your family.");
+    expect(c.textContent).not.toMatch(/launching soon|coming soon|very soon/i);
     expect(c.textContent).not.toContain("Get the printable PDF from Kiki Warrior");
     expect(c.textContent).not.toContain("R125");
+  });
+
+  it("shows the buy card in a loading state, never launch wording, while settings load", async () => {
+    state.settingsLoaded = false;
+    const c = await render(<BookArmourOfGod />);
+    expectNoStoreLinks(c);
+    expect(c.textContent).not.toMatch(/launching soon|coming soon|very soon/i);
+    expect(c.textContent).toContain("Get the printable PDF from Kiki Warrior");
+    expect(c.textContent).not.toMatch(/R\s?\d/);
+    const buy = [...c.querySelectorAll("button")].find((b) => b.textContent?.includes("Buy and download"));
+    expect(buy?.disabled).toBe(true);
   });
 
   it("shows only the direct purchase for an admin in preview", async () => {
@@ -100,11 +109,17 @@ describe("book page with store links switched off", () => {
 });
 
 describe("family library card with store links switched off", () => {
-  it("says Launching soon with no buttons or store links while payments are off for a non-admin", async () => {
+  it("stays hidden, with no launch wording, while payments are off for a family that does not own the book", async () => {
+    const c = await render(<FamilyLibraryCard />);
+    expect(c.textContent).toBe("");
+  });
+
+  it("offers the direct purchase (behind the parent PIN) once payments are on", async () => {
+    state.paywallActive = true;
     const c = await render(<FamilyLibraryCard />);
     expectNoStoreLinks(c);
-    expect(c.textContent).toContain("Launching soon");
-    expect(c.querySelectorAll("button").length).toBe(0);
+    expect(c.textContent).not.toMatch(/launching soon|coming soon/i);
+    expect(c.textContent).toContain("Unlock as a parent");
     expect(c.textContent).not.toMatch(/R\s?\d/);
   });
 
@@ -140,15 +155,13 @@ describe("pricing page book line", () => {
     expect(c.textContent).not.toContain("Delivery is free");
   });
 
-  it("adds (launching soon) while payments are off", async () => {
-    const c = await render(<PricingDelivery />);
-    expect(c.textContent).toContain("Premium Edition PDF: R125 (launching soon)");
-  });
-
-  it("drops (launching soon) once payments are on", async () => {
-    state.publicPaywall = true;
-    const c = await render(<PricingDelivery />);
-    expect(c.textContent).toContain("Premium Edition PDF: R125");
-    expect(c.textContent).not.toContain("launching soon");
+  it("never adds launch wording to the book line, payments off or on", async () => {
+    for (const on of [false, true]) {
+      state.publicPaywall = on;
+      const c = await render(<PricingDelivery />);
+      expect(c.textContent).toContain("Premium Edition PDF: R125");
+      expect(c.textContent).not.toMatch(/launching soon|coming soon/i);
+      cleanup?.(); cleanup = null;
+    }
   });
 });

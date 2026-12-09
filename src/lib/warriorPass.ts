@@ -66,7 +66,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   consent_required: "Please tick the box to confirm you agree.",
   too_many: "Too many attempts. Please wait a few minutes and try again.",
   not_available: "The Warrior Pass is not available yet.",
-  book_not_available: "The book is coming soon.",
+  book_not_available: "The book is not available right now.",
   already_has_book: "Your family already owns the book.",
   not_owned: "Buy the book first to download it.",
 };

@@ -70,7 +70,7 @@ export function WarriorPassUnlockCard({ pin, onPinExpired, returnPath }: {
   const comingSoon = (
     <Button variant="ghost" disabled className="w-full touch-target btn-copper adventure-button py-3 text-sm uppercase tracking-widest disabled:opacity-60">
       <Lock className="w-4 h-4 mr-2" />
-      Secure checkout opening soon
+      Secure checkout is not available right now
     </Button>
   );
 

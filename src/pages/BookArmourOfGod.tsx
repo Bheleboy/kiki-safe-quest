@@ -12,7 +12,6 @@ import { useState, useEffect } from "react";
 import { BookCover } from "@/components/book/BookCover";
 import { BOOK_COVER, SHOW_BOOK_STORE_LINKS } from "@/data/bookStores";
 import { BookDirectDownload, useBookDirectOption } from "@/components/book/BookDirectDownload";
-import { BookLaunchingSoon } from "@/components/book/BookLaunchingSoon";
 
 const BOOK_ID = "armour-of-god";
 const BOOK_TITLE = "Kiki's Armour of God";
@@ -219,8 +218,8 @@ export default function BookArmourOfGod() {
               </ul>
             </div>
 
-            {/* Direct PDF from Kiki Warrior (only when the Warrior Pass is live or an admin previews), otherwise "Launching soon" */}
-            {directPdf.visible ? <BookDirectDownload option={directPdf} /> : <BookLaunchingSoon />}
+            {/* Direct PDF from Kiki Warrior: a loading card while settings load, then the offer when payments are live or an admin previews */}
+            <BookDirectDownload option={directPdf} />
 
             {/* Store links, only while SHOW_BOOK_STORE_LINKS is on */}
             {SHOW_BOOK_STORE_LINKS && (
