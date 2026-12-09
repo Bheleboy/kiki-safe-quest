@@ -4,6 +4,7 @@
 import { admin, json, logEvent } from '../_shared/security.ts'
 import { lineLabel, verifyWebhookSignature } from '../_shared/warrior-pass.ts'
 import { receiptBusinessName, sendAppEmail, yocoPaymentsConfig } from '../_shared/warrior-pass-server.ts'
+import { applyOrderRefund } from '../_shared/warrior-refund.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -95,6 +96,45 @@ async function handleFailed(event: any) {
   if (error) throw error
 }
 
+/** Yoco confirmed a refund: the order becomes refunded through the shared helper (once per order). */
+async function handleRefundSucceeded(event: any) {
+  const p = event?.payload ?? {}
+  const meta = (p.metadata && typeof p.metadata === 'object') ? p.metadata : {}
+  const order = await findOrder(meta)
+  if (!order) {
+    console.error('yoco webhook: refund order not found', event?.id)
+    logEvent({ event_type: 'refund_order_not_found', details: { event_id: event?.id, refund_id: p.id ?? null } })
+    return
+  }
+  if (order.status === 'refunded') return
+  const checkoutMismatch = typeof meta.checkoutId === 'string' && order.provider_checkout_id && meta.checkoutId !== order.provider_checkout_id
+  // Only full refunds are issued from this site. Anything else is left for a person to look at.
+  if (checkoutMismatch || p.amount !== order.amount_cents || p.currency !== order.currency) {
+    console.error('yoco webhook: refund amount, currency or checkout mismatch', order.id)
+    logEvent({
+      user_id: order.user_id, event_type: 'refund_mismatch',
+      details: { order_id: order.id, event_id: event?.id, amount: p.amount ?? null, currency: p.currency ?? null },
+    })
+    return
+  }
+  const refundId = typeof p.id === 'string' && p.id ? p.id : null
+  const outcome = await applyOrderRefund({
+    orderId: order.id, refundId, source: 'webhook', yocoStatus: typeof p.status === 'string' ? p.status.slice(0, 40) : null,
+  })
+  console.log('yoco webhook: refund handled', JSON.stringify({ order_id: order.id, applied: outcome.applied, email_queued: outcome.emailQueued }))
+}
+
+/** Yoco could not complete a refund: the order stays paid and the failure is logged. */
+async function handleRefundFailed(event: any) {
+  const p = event?.payload ?? {}
+  const order = await findOrder((p.metadata && typeof p.metadata === 'object') ? p.metadata : {})
+  console.error('yoco webhook: refund failed', JSON.stringify({ event_id: event?.id ?? null, order_id: order?.id ?? null }))
+  logEvent({
+    user_id: order?.user_id ?? null, event_type: 'refund_failed',
+    details: { order_id: order?.id ?? null, event_id: event?.id ?? null, refund_id: typeof p.id === 'string' ? p.id : null },
+  })
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
   const { configured, webhookSecret } = await yocoPaymentsConfig()
@@ -125,6 +165,8 @@ Deno.serve(async (req) => {
   try {
     if (type === 'payment.succeeded') await handleSucceeded(event)
     else if (type === 'payment.failed') await handleFailed(event)
+    else if (type === 'refund.succeeded') await handleRefundSucceeded(event)
+    else if (type === 'refund.failed') await handleRefundFailed(event)
     return json({ ok: true })
   } catch (e) {
     console.error('yoco webhook processing failed', e)

@@ -10,8 +10,9 @@ import {
   referenceRange, SHIPPABLE_STATUSES, validateSettings, DEFAULT_BUSINESS_NAME, type RewardRow,
   orgBatchPrice, parseOrgBatchInput, planBatchStock, toCsv,
 } from '../_shared/warrior-admin.ts'
-import { isLowStock, parseDelivery, parseOrgTiers, parseStock, webhookIdKeyName, webhookSecretKeyName, yocoKeyMode } from '../_shared/warrior-pass.ts'
+import { isLowStock, parseDelivery, parseOrgTiers, parseStock, webhookIdKeyName, webhookSecretKeyName, yocoKeyMode, yocoRefundAccepted, yocoStatusLabel } from '../_shared/warrior-pass.ts'
 import { yocoPaymentsConfig } from '../_shared/warrior-pass-server.ts'
+import { applyOrderRefund } from '../_shared/warrior-refund.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -231,30 +232,15 @@ Deno.serve(async (req) => {
       const text = await res.text()
       let data: any = {}
       try { data = JSON.parse(text) } catch { /* ignore */ }
-      if (!res.ok || (data?.status && data.status !== 'successful')) {
+      const yocoStatus = yocoStatusLabel(data?.status)
+      console.log('yoco refund reply', JSON.stringify({ order_id: order.id, http_status: res.status, yoco_status: yocoStatus }))
+      if (!yocoRefundAccepted(res.ok, data?.status)) {
         console.error('yoco refund error', res.status, text.slice(0, 500))
-        await log('admin_wp_refund_failed', { order_id: order.id, http_status: res.status }, order.user_id)
+        await log('admin_wp_refund_failed', { order_id: order.id, http_status: res.status, yoco_status: yocoStatus }, order.user_id)
         return json({ error: 'refund_failed', message: typeof data?.message === 'string' ? data.message.slice(0, 200) : 'Yoco did not accept the refund.' }, 502)
       }
-      const nowIso = new Date().toISOString()
-      await db.from('orders').update({
-        status: 'refunded', updated_at: nowIso,
-        metadata: { ...(order.metadata ?? {}), refund: { id: data?.refundId ?? data?.id ?? null, at: nowIso, by: adminEmail } },
-      }).eq('id', order.id).eq('status', 'paid')
-      await db.from('entitlements').update({ revoked_at: nowIso }).eq('order_id', order.id).is('revoked_at', null)
-      await db.from('notifications').insert({
-        user_id: order.user_id, type: 'warrior_pass_refunded', title: 'Refund processed',
-        message: `We have refunded order ${ref}. Card refunds usually reach your account within 5 to 10 working days.`,
-        related_id: order.id,
-      })
-      const { data: u } = await db.auth.admin.getUserById(order.user_id)
-      if (u?.user?.email) {
-        sendAppEmail({
-          to: u.user.email, template: 'order-refunded', idempotencyKey: `order-refunded-${order.id}`,
-          data: { orderNumber: ref, amount: rand(order.amount_cents), kind: order.kind },
-        })
-      }
-      await log('admin_wp_refund', { order_id: order.id, amount_cents: order.amount_cents }, order.user_id)
+      const refundId = [data?.refundId, data?.id].find((v) => typeof v === 'string' && v) ?? null
+      await applyOrderRefund({ orderId: order.id, refundId, source: 'admin', by: adminEmail, yocoStatus })
       return json({ ok: true })
     }
 

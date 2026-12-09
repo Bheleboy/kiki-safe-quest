@@ -420,3 +420,22 @@ export function pickWebhookSecret(
   const row = stored.find((r) => r.key === webhookSecretKeyName(mode) && r.mode === mode)
   return row?.value ?? ''
 }
+
+// ---------- Yoco refunds ----------
+const REFUND_OK_STATUSES = ['successful', 'succeeded', 'pending', 'processing']
+
+/**
+ * Whether Yoco accepted a refund request. A 2xx reply counts as accepted when it carries no status
+ * or one of the in-progress or done statuses. Anything else (failed, declined, unknown) is a failure,
+ * and so is any non-2xx reply.
+ */
+export function yocoRefundAccepted(httpOk: boolean, status: unknown): boolean {
+  if (!httpOk) return false
+  if (status === undefined || status === null || status === '') return true
+  return typeof status === 'string' && REFUND_OK_STATUSES.includes(status.trim().toLowerCase())
+}
+
+/** A short, safe label of the status Yoco returned, for logs. Never contains secrets. */
+export function yocoStatusLabel(status: unknown): string | null {
+  return typeof status === 'string' && status ? status.slice(0, 40) : null
+}

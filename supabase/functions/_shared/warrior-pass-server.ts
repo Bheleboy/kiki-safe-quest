@@ -124,27 +124,36 @@ export async function receiptBusinessName(): Promise<string> {
 
 /**
  * Sends a fixed-copy Warrior Pass email to a parent through send-transactional-email with internal
- * credentials. Uses app_settings.support_email as the reply-to address when set. Never blocks the caller.
+ * credentials and waits for the result. Uses app_settings.support_email as the reply-to address when set.
+ * Returns true when the email was accepted (queued and recorded in email_send_log); a failure is
+ * recorded in email_send_log as failed and returns false. Never throws.
  */
-export function sendAppEmail(opts: { to: string; template: string; idempotencyKey: string; data: Record<string, unknown> }): void {
-  background((async () => {
-    const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+export async function sendAppEmailNow(opts: { to: string; template: string; idempotencyKey: string; data: Record<string, unknown> }): Promise<boolean> {
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  try {
+    const replyTo = await supportReplyTo().catch(() => null)
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, apikey: key, 'x-internal-key': key },
+      body: JSON.stringify({ templateName: opts.template, recipientEmail: opts.to, idempotencyKey: opts.idempotencyKey, templateData: opts.data, ...(replyTo ? { replyTo } : {}) }),
+    })
+    const text = await res.text()
+    if (!res.ok) throw new Error(`HTTP ${res.status} ${text.slice(0, 300)}`)
+    return true
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    console.error('app email send failed', opts.template, msg)
     try {
-      const replyTo = await supportReplyTo().catch(() => null)
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, apikey: key, 'x-internal-key': key },
-        body: JSON.stringify({ templateName: opts.template, recipientEmail: opts.to, idempotencyKey: opts.idempotencyKey, templateData: opts.data, ...(replyTo ? { replyTo } : {}) }),
-      })
-      const text = await res.text()
-      if (!res.ok) throw new Error(`HTTP ${res.status} ${text.slice(0, 300)}`)
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
-      console.error('app email send failed', opts.template, msg)
       await admin.from('email_send_log').insert({
         message_id: crypto.randomUUID(), template_name: opts.template, recipient_email: opts.to,
         status: 'failed', error_message: `app send: ${msg}`.slice(0, 1000),
       })
-    }
-  })())
+    } catch { /* logging is best effort */ }
+    return false
+  }
+}
+
+/** Same as sendAppEmailNow but never blocks the caller. */
+export function sendAppEmail(opts: { to: string; template: string; idempotencyKey: string; data: Record<string, unknown> }): void {
+  background(sendAppEmailNow(opts))
 }
