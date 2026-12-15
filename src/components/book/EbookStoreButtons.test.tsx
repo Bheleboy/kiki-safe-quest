@@ -18,7 +18,7 @@ describe("Ebook store sign-in gate", () => {
     const button = view.container.querySelector<HTMLButtonElement>('button[aria-label="Apple Books"]');
     expect(button).not.toBeNull();
     act(() => button?.click());
-    expect(onSelect).toHaveBeenCalledWith("Apple Books", "https://books2read.com/u/baxMQ8?store=apple&format=EBOOK");
+    expect(onSelect).toHaveBeenCalledWith("Apple Books", "https://books.apple.com/us/book/kikis-armour-of-god/id6745028928?at=1010l9S2&mt=11&uo=4");
   });
   it("keeps Amazon behind the same sign-in gate", () => {
     auth.signedIn = false;

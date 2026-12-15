@@ -6,10 +6,17 @@ describe("Approved ebook stores", () => {
     expect(SHOW_BOOK_STORE_LINKS).toBe(true);
   });
   it.each([
-    ["Apple Books", "apple"], ["Kobo", "kobo"], ["Scribd", "scribd"],
-    ["Thalia", "thalia"], ["Smashwords", "smashwords"], ["Vivlio", "vivlio"],
-  ])("uses the exact EBOOK destination for %s", (name, store) => {
-    expect(BOOK_STORES.find((s) => s.name === name)?.url).toBe(`https://books2read.com/u/baxMQ8?store=${store}&format=EBOOK`);
+    ["Apple Books", "https://books.apple.com/us/book/kikis-armour-of-god/id6745028928?at=1010l9S2&mt=11&uo=4"],
+    ["Kobo", "https://www.kobo.com/za/en/ebook/kiki-s-armour-of-god?sId=68e772de-1084-4eef-8387-995a69114127&ssId=puKYBWY_zObdDPnAAmESx"],
+    ["Scribd", "https://www.everand.com/book/853556547/Kiki-s-Armour-Of-God"],
+    ["Thalia", "https://www.thalia.de/shop/home/artikeldetails/A1075112997"],
+    ["Smashwords", "https://www.smashwords.com/books/view/1756091"],
+    ["Vivlio", "https://shop.vivlio.com/product/9798231930746_9798231930746_10020/kikis-armour-of-god"],
+  ])("uses the exact direct store destination for %s", (name, url) => {
+    expect(BOOK_STORES.find((s) => s.name === name)?.url).toBe(url);
+  });
+  it("keeps no Books2Read links in the store list", () => {
+    expect(BOOK_STORES.some((s) => s.url.includes("books2read.com"))).toBe(false);
   });
   it("keeps Amazon alongside the six new stores with its original label and link", () => {
     expect(BOOK_STORES[0].name).toBe("Amazon");
