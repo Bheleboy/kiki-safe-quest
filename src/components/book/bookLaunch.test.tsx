@@ -36,6 +36,8 @@ vi.mock("@/components/ui/editorial", async (orig) => ({
   PublicPage: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
+vi.mock("@/data/bookStores", async (orig) => ({ ...(await orig<typeof import("@/data/bookStores")>()), SHOW_BOOK_STORE_LINKS: false }));
+
 import { BOOK_STORES } from "@/data/bookStores";
 import BookArmourOfGod from "@/pages/BookArmourOfGod";
 import PricingDelivery from "@/pages/PricingDelivery";

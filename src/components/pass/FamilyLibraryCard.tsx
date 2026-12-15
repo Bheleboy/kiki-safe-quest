@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Download, ExternalLink, Lock } from "lucide-react";
+import { Download, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Eyebrow } from "@/components/ui/editorial";
@@ -8,7 +8,8 @@ import { callFn, useAuth } from "@/hooks/useAuth";
 import { useCourseAccess } from "@/hooks/useCourseAccess";
 import { usePurchaseLock } from "@/components/security/usePurchaseLock";
 import { supabase } from "@/integrations/supabase/client";
-import { BOOK_STORES, BOOK_TITLE, SHOW_BOOK_STORE_LINKS } from "@/data/bookStores";
+import { BOOK_TITLE, SHOW_BOOK_STORE_LINKS } from "@/data/bookStores";
+import { EbookStoreButtons } from "@/components/book/EbookStoreButtons";
 import { BookCover } from "@/components/book/BookCover";
 import { DeliveryFields, deliveryFromProfile, deliveryLooksComplete, EMPTY_DELIVERY, type DeliveryValues } from "./DeliveryFields";
 import { BOOK_PARCEL_STATUS, BOOK_SOLD_OUT, checkoutErrorMessage, formatDeliveryFee, formatRand, savePassReturnPath } from "@/lib/warriorPass";
@@ -255,14 +256,7 @@ export function FamilyLibraryCard() {
       {SHOW_BOOK_STORE_LINKS && (
       <div className="space-y-2 border-t border-primary/15 pt-3">
         <p className="font-body text-sm text-charcoal/70">Prefer an ebook? Buy it from a store:</p>
-        <div className="flex flex-wrap gap-2">
-          {BOOK_STORES.map((s) => (
-            <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-lg bg-primary/10 border border-primary/20 text-xs font-display uppercase tracking-wide text-charcoal/70 hover:text-charcoal hover:border-primary/40 transition-colors">
-              {s.name}<ExternalLink className="w-3 h-3" />
-            </a>
-          ))}
-        </div>
+        <EbookStoreButtons />
       </div>
       )}
     </div>

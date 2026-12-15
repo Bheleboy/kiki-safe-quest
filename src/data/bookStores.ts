@@ -1,16 +1,17 @@
-/**
- * Single switch for every outside store link (book page, family library, My Books, homepage copy).
- * While false, no store link, button, logo or "Prefer a store?" heading renders anywhere.
- * The store data below is kept so the links come back by flipping this to true.
- */
-export const SHOW_BOOK_STORE_LINKS = false;
+import koboLogo from "@/assets/book-stores/kobo-logo.png.asset.json";
+import smashwordsLogo from "@/assets/book-stores/smashwords-logo.png.asset.json";
 
-/** Printed and ebook store links for Kiki's Armour of God, as listed on the book page. */
+/** One switch for the owner-approved ebook store buttons. */
+export const SHOW_BOOK_STORE_LINKS = true;
+
+/** Ebook destinations only. The on-site printed copy offer is separate. */
 export const BOOK_STORES = [
-  { name: "Amazon", url: "https://www.amazon.com/dp/B0FBX2XS3H" },
-  { name: "Apple Books", url: "https://books.apple.com/us/book/kikis-armour-of-god/id6745028928" },
-  { name: "Kobo", url: "https://www.kobo.com/za/en/ebook/kiki-s-armour-of-god" },
-  { name: "Barnes & Noble", url: "https://www.barnesandnoble.com/w/kikis-armour-of-god-nonala-tose-dagada/1147336266" },
+  { name: "Apple Books", url: "https://books2read.com/u/baxMQ8?store=apple&format=EBOOK", logo: null },
+  { name: "Kobo", url: "https://books2read.com/u/baxMQ8?store=kobo&format=EBOOK", logo: koboLogo.url },
+  { name: "Scribd", url: "https://books2read.com/u/baxMQ8?store=scribd&format=EBOOK", logo: null },
+  { name: "Thalia", url: "https://books2read.com/u/baxMQ8?store=thalia&format=EBOOK", logo: null },
+  { name: "Smashwords", url: "https://books2read.com/u/baxMQ8?store=smashwords&format=EBOOK", logo: smashwordsLogo.url },
+  { name: "Vivlio", url: "https://books2read.com/u/baxMQ8?store=vivlio&format=EBOOK", logo: null },
 ];
 
 /** Book cover: WebP for modern browsers, JPEG as the fallback and for social previews. */
