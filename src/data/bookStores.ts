@@ -6,7 +6,7 @@ export const SHOW_BOOK_STORE_LINKS = true;
 
 /** Ebook destinations only. The on-site printed copy offer is separate. */
 export const BOOK_STORES = [
-  { name: "Amazon", url: "https://www.amazon.com/dp/B0FBX2XS3H", logo: null },
+  { name: "Amazon KDP", url: "https://www.amazon.com/dp/B0FBX2XS3H", logo: null },
   { name: "Apple Books", url: "https://books.apple.com/us/book/kikis-armour-of-god/id6745028928?at=1010l9S2&mt=11&uo=4", logo: null },
   { name: "Kobo", url: "https://www.kobo.com/za/en/ebook/kiki-s-armour-of-god?sId=68e772de-1084-4eef-8387-995a69114127&ssId=puKYBWY_zObdDPnAAmESx", logo: koboLogo.url },
   { name: "Scribd", url: "https://www.everand.com/book/853556547/Kiki-s-Armour-Of-God", logo: null },

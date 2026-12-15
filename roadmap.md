@@ -37,3 +37,4 @@ Verification limits: admin data view requires its separate magic link; password 
 - [x] Use official Kobo and Smashwords logos; use text fallbacks for the other four stores.
 - [x] Run all 197 tests and verify mobile/desktop layouts and signed-out redirection.
 Verification limit: the restored session is rejected by the site's registered-device sign-in protection, so signed-in links were verified in component tests, not a live parent session.
+- [x] Final store check: Amazon relabelled "Amazon KDP" (same logo and link), Vivlio kept, the removed retailer name gone from site copy, tests and notes.

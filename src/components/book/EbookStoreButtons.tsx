@@ -17,7 +17,7 @@ export function EbookStoreButtons({ onSelect }: { onSelect?: (name: string, url:
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       {BOOK_STORES.map((store) => {
         const content = <>
-          {store.name === "Amazon" ? <><AmazonLogo /><span>Amazon</span></> : store.logo ? <img src={store.logo} alt={store.name} className="h-6 w-24 object-contain" /> : <span>{store.name}</span>}
+          {store.name === "Amazon KDP" ? <><AmazonLogo /><span>{store.name}</span></> : store.logo ? <img src={store.logo} alt={store.name} className="h-6 w-24 object-contain" /> : <span>{store.name}</span>}
           <ExternalLink aria-hidden className="w-4 h-4 shrink-0" />
         </>;
         const className = "w-full min-h-12 h-auto rounded-full border border-primary/30 bg-transparent px-4 py-3 text-charcoal font-display text-sm hover:bg-primary/10 hover:border-primary/60 flex items-center justify-center gap-3";

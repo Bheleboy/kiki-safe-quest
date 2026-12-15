@@ -18,8 +18,8 @@ describe("Approved ebook stores", () => {
   it("keeps no Books2Read links in the store list", () => {
     expect(BOOK_STORES.some((s) => s.url.includes("books2read.com"))).toBe(false);
   });
-  it("keeps Amazon alongside the six new stores with its original label and link", () => {
-    expect(BOOK_STORES[0].name).toBe("Amazon");
+  it("keeps Amazon KDP first with its agreed label and link", () => {
+    expect(BOOK_STORES[0].name).toBe("Amazon KDP");
     expect(BOOK_STORES[0].url).toBe("https://www.amazon.com/dp/B0FBX2XS3H");
     expect(BOOK_STORES).toHaveLength(7);
   });
