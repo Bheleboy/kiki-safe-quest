@@ -6,6 +6,7 @@ export const SHOW_BOOK_STORE_LINKS = true;
 
 /** Ebook destinations only. The on-site printed copy offer is separate. */
 export const BOOK_STORES = [
+  { name: "Amazon", url: "https://www.amazon.com/dp/B0FBX2XS3H", logo: null },
   { name: "Apple Books", url: "https://books2read.com/u/baxMQ8?store=apple&format=EBOOK", logo: null },
   { name: "Kobo", url: "https://books2read.com/u/baxMQ8?store=kobo&format=EBOOK", logo: koboLogo.url },
   { name: "Scribd", url: "https://books2read.com/u/baxMQ8?store=scribd&format=EBOOK", logo: null },

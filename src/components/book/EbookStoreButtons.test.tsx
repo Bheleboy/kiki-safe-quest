@@ -20,11 +20,22 @@ describe("Ebook store sign-in gate", () => {
     act(() => button?.click());
     expect(onSelect).toHaveBeenCalledWith("Apple Books", "https://books2read.com/u/baxMQ8?store=apple&format=EBOOK");
   });
-  it("opens all six approved destinations safely for signed-in parents", () => {
+  it("keeps Amazon behind the same sign-in gate", () => {
+    auth.signedIn = false;
+    const onSelect = vi.fn();
+    const view = mount(<EbookStoreButtons onSelect={onSelect} />);
+    unmount = view.unmount;
+    const button = view.container.querySelector<HTMLButtonElement>('button[aria-label="Amazon"]');
+    expect(button).not.toBeNull();
+    act(() => button?.click());
+    expect(onSelect).toHaveBeenCalledWith("Amazon", "https://www.amazon.com/dp/B0FBX2XS3H");
+    expect(view.container.querySelectorAll("a")).toHaveLength(0);
+  });
+  it("opens Amazon and all six approved destinations safely for signed-in parents", () => {
     auth.signedIn = true;
     const view = mount(<EbookStoreButtons />);
     unmount = view.unmount;
-    expect(view.container.querySelectorAll("a")).toHaveLength(6);
+    expect(view.container.querySelectorAll("a")).toHaveLength(7);
     for (const store of BOOK_STORES) {
       const link = view.container.querySelector(`a[aria-label="${store.name}"]`);
       expect(link?.getAttribute("href")).toBe(store.url);

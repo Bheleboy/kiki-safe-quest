@@ -31,8 +31,9 @@ Verification limits: admin data view requires its separate magic link; password 
 - [ ] Phase 5a go-live: confirm the placeholder delivery fees (or add Courier Guy live rates); set support_email if parents should reply to a real inbox.
 
 # Corrected ebook store buttons
+- [x] Keep the original Amazon ebook button and logo alongside the six new stores.
 - [x] Enable six approved Books2Read EBOOK destinations with safe new-tab links and the existing sign-in gate.
 - [x] Reuse copper pill buttons on the book page and family library; keep printed checkout and parent dashboard unchanged.
 - [x] Use official Kobo and Smashwords logos; use text fallbacks for the other four stores.
-- [x] Run all 196 tests and verify mobile/desktop layouts and signed-out redirection.
+- [x] Run all 197 tests and verify mobile/desktop layouts and signed-out redirection.
 Verification limit: the restored session is rejected by the site's registered-device sign-in protection, so signed-in links were verified in component tests, not a live parent session.

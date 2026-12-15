@@ -11,5 +11,9 @@ describe("Approved ebook stores", () => {
   ])("uses the exact EBOOK destination for %s", (name, store) => {
     expect(BOOK_STORES.find((s) => s.name === name)?.url).toBe(`https://books2read.com/u/baxMQ8?store=${store}&format=EBOOK`);
   });
-  it("has exactly six stores", () => { expect(BOOK_STORES).toHaveLength(6); });
+  it("keeps Amazon alongside the six new stores with its original label and link", () => {
+    expect(BOOK_STORES[0].name).toBe("Amazon");
+    expect(BOOK_STORES[0].url).toBe("https://www.amazon.com/dp/B0FBX2XS3H");
+    expect(BOOK_STORES).toHaveLength(7);
+  });
 });
