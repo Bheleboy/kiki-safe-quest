@@ -23,7 +23,7 @@ export interface AccessState {
 
 export const OPEN_ACCESS: AccessState = { paywallActive: false, hasAccess: true, gateLessons: [], alwaysFree: [] };
 
-const SETTING_KEYS = ["paywall_enabled", "gate_lessons", "always_free_lessons"] as const;
+export const SETTING_KEYS = ["paywall_enabled", "gate_lessons", "always_free_lessons"] as const;
 
 const ACCESS_EVENT = "kw:course-access-changed";
 

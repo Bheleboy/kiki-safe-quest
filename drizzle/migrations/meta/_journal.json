@@ -92,6 +92,13 @@
       "when": 1796844852926,
       "tag": "0012_printed_book_stock_and_parcels",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797505804087,
+      "tag": "0013_restrict_app_settings_reads_to_public_keys",
+      "breakpoints": true
     }
   ]
 }

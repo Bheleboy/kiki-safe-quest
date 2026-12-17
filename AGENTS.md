@@ -28,3 +28,4 @@
 - The prerender script reads `public_site_settings` once at build time (maintenance mode never baked in) so static pages carry live prices; if that read fails pages prerender their neutral loading state, never a placeholder offer.
 - An order becomes refunded only through `applyOrderRefund` in `supabase/functions/_shared/warrior-refund.ts` (guarded on status paid, never calls Yoco), used by both the `admin-orders` refund action and the `yoco-webhook` refund.succeeded handler, so revoking, notifying, emailing and audit logging happen exactly once per order whichever path arrives first.
 - A delivery fee of 0 means free delivery and null means that option is off; a zero delivery line stays on the order for receipts ("Free delivery", never "R0.00") but only `chargeableLines` go to Yoco, because the provider rejects zero-amount items.
+- `app_settings` SELECT policy allow-lists parent-readable keys (admins all, anon none); others go via `public_site_settings`.
