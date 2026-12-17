@@ -9,7 +9,7 @@ describe("Approved ebook stores", () => {
     ["Apple Books", "https://books.apple.com/us/book/kikis-armour-of-god/id6745028928?at=1010l9S2&mt=11&uo=4"],
     ["Kobo", "https://www.kobo.com/za/en/ebook/kiki-s-armour-of-god?sId=68e772de-1084-4eef-8387-995a69114127&ssId=puKYBWY_zObdDPnAAmESx"],
     ["Scribd", "https://www.everand.com/book/853556547/Kiki-s-Armour-Of-God"],
-    ["Thalia", "https://www.thalia.de/shop/home/artikeldetails/A1075112997"],
+    ["tolino", "https://www.thalia.de/shop/home/artikeldetails/A1075112997"],
     ["Smashwords", "https://www.smashwords.com/books/view/1756091"],
     ["Vivlio", "https://shop.vivlio.com/product/9798231930746_9798231930746_10020/kikis-armour-of-god"],
   ])("uses the exact direct store destination for %s", (name, url) => {
