@@ -12,7 +12,8 @@ export function EbookStoreButtons({ onSelect }: { onSelect?: (name: string, url:
         // Apple requires a badge at least 100px high with 25px clear space; do not shrink it.
         const isAppleBooks = store.name === "Apple Books";
         const isKobo = store.name === "Kobo";
-        const isTolino = store.name === "tolino";
+        // tolino and Smashwords artwork needs a white background behind it.
+        const isTolino = store.name === "tolino" || store.name === "Smashwords";
         const content = store.logo ? (
           <img
             src={store.logo}

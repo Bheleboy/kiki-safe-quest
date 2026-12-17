@@ -3,6 +3,7 @@ import appleBooksLogo from "@/assets/book-stores/apple-books-badge.svg.asset.jso
 import koboLogo from "@/assets/book-stores/RakutenKobo_horizontal_knockout_RGB.png.asset.json";
 import everandLogo from "@/assets/book-stores/everand-logo.png.asset.json";
 import tolinoLogo from "@/assets/book-stores/tolino-logo.png.asset.json";
+import smashwordsLogo from "@/assets/book-stores/smashwords-logo.png.asset.json";
 import vivlioLogo from "@/assets/book-stores/vivlio-logo.png.asset.json";
 import bookshopLogo from "@/assets/book-stores/bookshop-logo.png.asset.json";
 
@@ -16,7 +17,7 @@ export const BOOK_STORES = [
   { name: "Kobo", url: "https://www.kobo.com/za/en/ebook/kiki-s-armour-of-god?sId=68e772de-1084-4eef-8387-995a69114127&ssId=puKYBWY_zObdDPnAAmESx", logo: koboLogo.url },
   { name: "Everand", url: "https://www.everand.com/book/853556547/Kiki-s-Armour-Of-God", logo: everandLogo.url },
   { name: "tolino", url: "https://www.thalia.de/shop/home/artikeldetails/A1075112997", logo: tolinoLogo.url },
-  { name: "Smashwords", url: "https://www.smashwords.com/books/view/1756091", logo: null },
+  { name: "Smashwords", url: "https://www.smashwords.com/books/view/1756091", logo: smashwordsLogo.url },
   { name: "Vivlio", url: "https://shop.vivlio.com/product/9798231930746_9798231930746_10020/kikis-armour-of-god", logo: vivlioLogo.url },
   { name: "Bookshop.org", url: "https://bookshop.org/p/books/kiki-s-armour-of-god-nonala-tose-dagada/8fbd2c365e1193f3?ean=9798231930746", logo: bookshopLogo.url },
 ];
