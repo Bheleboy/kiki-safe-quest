@@ -11,6 +11,7 @@ export function EbookStoreButtons({ onSelect }: { onSelect?: (name: string, url:
         const isAmazon = store.name === "Amazon KDP";
         const isAppleBooks = store.name === "Apple Books";
         const isKobo = store.name === "Kobo";
+        const isTolino = store.name === "tolino";
         const content = store.logo ? (
           <img
             src={store.logo}
@@ -19,7 +20,7 @@ export function EbookStoreButtons({ onSelect }: { onSelect?: (name: string, url:
               ? "h-[100px] w-auto shrink-0"
               : isAmazon
                 ? "h-8 sm:h-10 w-auto object-contain"
-                : "h-8 w-auto object-contain"}
+                : "h-8 w-auto max-w-full object-contain"}
           />
         ) : (
           <>
@@ -27,7 +28,7 @@ export function EbookStoreButtons({ onSelect }: { onSelect?: (name: string, url:
             <ExternalLink aria-hidden className="w-4 h-4 shrink-0" />
           </>
         );
-        const className = `w-full min-h-12 h-auto rounded-full border ${isAppleBooks ? "p-[25px]" : "px-4 py-3"} font-display text-sm flex items-center justify-center gap-3 ${isKobo ? "border-charcoal bg-charcoal text-white hover:border-charcoal hover:bg-charcoal/90" : "border-primary/30 bg-transparent text-charcoal hover:bg-primary/10 hover:border-primary/60"}`;
+        const className = `w-full min-h-12 h-auto rounded-full border ${isAppleBooks ? "p-[25px]" : "px-4 py-3"} font-display text-sm flex items-center justify-center gap-3 ${isKobo ? "border-charcoal bg-charcoal text-white hover:border-charcoal hover:bg-charcoal/90" : isTolino ? "border-primary/30 bg-white text-charcoal hover:bg-white hover:border-primary/60" : "border-primary/30 bg-transparent text-charcoal hover:bg-primary/10 hover:border-primary/60"}`;
         return user ? (
           <Button key={store.name} asChild variant="outline" className={className}>
             <a href={store.url} target="_blank" rel="noopener noreferrer" aria-label={store.name}
