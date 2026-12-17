@@ -9,6 +9,7 @@ export function EbookStoreButtons({ onSelect }: { onSelect?: (name: string, url:
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       {BOOK_STORES.map((store) => {
         const isAmazon = store.name === "Amazon KDP";
+        // Apple requires a badge at least 100px high with 25px clear space; do not shrink it.
         const isAppleBooks = store.name === "Apple Books";
         const isKobo = store.name === "Kobo";
         const isTolino = store.name === "tolino";
@@ -19,8 +20,8 @@ export function EbookStoreButtons({ onSelect }: { onSelect?: (name: string, url:
             className={isAppleBooks
               ? "h-[100px] w-auto shrink-0"
               : isAmazon
-                ? "h-8 sm:h-10 w-auto object-contain"
-                : "h-8 w-auto max-w-full object-contain"}
+                ? "h-5 sm:h-6 w-auto object-contain"
+                : "h-5 sm:h-6 w-auto max-w-full object-contain"}
           />
         ) : (
           <>
