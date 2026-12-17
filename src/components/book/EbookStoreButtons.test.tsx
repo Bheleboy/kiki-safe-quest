@@ -31,11 +31,11 @@ describe("Ebook store sign-in gate", () => {
     expect(onSelect).toHaveBeenCalledWith("Amazon KDP", "https://www.amazon.com/dp/B0FBX2XS3H");
     expect(view.container.querySelectorAll("a")).toHaveLength(0);
   });
-  it("opens Amazon KDP and all six approved destinations safely for signed-in parents", () => {
+  it("opens Amazon KDP and all seven approved destinations safely for signed-in parents", () => {
     auth.signedIn = true;
     const view = mount(<EbookStoreButtons />);
     unmount = view.unmount;
-    expect(view.container.querySelectorAll("a")).toHaveLength(7);
+    expect(view.container.querySelectorAll("a")).toHaveLength(8);
     for (const store of BOOK_STORES) {
       const link = view.container.querySelector(`a[aria-label="${store.name}"]`);
       expect(link?.getAttribute("href")).toBe(store.url);

@@ -10,10 +10,11 @@ export const BOOK_STORES = [
   { name: "Amazon KDP", url: "https://www.amazon.com/dp/B0FBX2XS3H", logo: amazonLogo.url },
   { name: "Apple Books", url: "https://books.apple.com/us/book/kikis-armour-of-god/id6745028928?at=1010l9S2&mt=11&uo=4", logo: appleBooksLogo.url },
   { name: "Kobo", url: "https://www.kobo.com/za/en/ebook/kiki-s-armour-of-god?sId=68e772de-1084-4eef-8387-995a69114127&ssId=puKYBWY_zObdDPnAAmESx", logo: koboLogo.url },
-  { name: "Scribd", url: "https://www.everand.com/book/853556547/Kiki-s-Armour-Of-God", logo: null },
+  { name: "Everand", url: "https://www.everand.com/book/853556547/Kiki-s-Armour-Of-God", logo: null },
   { name: "tolino", url: "https://www.thalia.de/shop/home/artikeldetails/A1075112997", logo: null },
   { name: "Smashwords", url: "https://www.smashwords.com/books/view/1756091", logo: null },
   { name: "Vivlio", url: "https://shop.vivlio.com/product/9798231930746_9798231930746_10020/kikis-armour-of-god", logo: null },
+  { name: "Bookshop.org", url: "https://bookshop.org/p/books/kiki-s-armour-of-god-nonala-tose-dagada/8fbd2c365e1193f3?ean=9798231930746", logo: null },
 ];
 
 /** Book cover: WebP for modern browsers, JPEG as the fallback and for social previews. */
